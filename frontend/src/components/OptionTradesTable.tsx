@@ -19,7 +19,7 @@ const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-const columns = ["Position", "Origin", "DTE", "Qty", "Entry", "Now", "P/L", "% P/L", ""];
+const columns = ["Position", "Origin", "DTE", "Qty", "Entry", "Now", "Total P/L", "Leg %", ""];
 
 const columnWidths = ["28%", "10%", "10%", "6%", "10%", "10%", "11%", "9%", "6%"];
 

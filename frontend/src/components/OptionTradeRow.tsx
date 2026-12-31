@@ -30,10 +30,10 @@ export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
     ["Open date", trade.open_date],
     ["Expiration", trade.expiration_date],
     ["Entry value", fmtUSD(trade.entry_value)],
-    ["Buy price", fmtUSD(trade.buy_price)],
+    ["Buy price (first premium)", fmtUSD(trade.buy_price)],
     ["Fees", fmtUSD(trade.fees)],
     ["Roll credit", fmtUSD(trade.rolls_credit)],
-    ["Total P/L", fmtPL(trade.total_pl)],
+    ["Latest leg P/L", fmtPL(trade.pl_open)],
     ["ROI", fmtPct(trade.roi)],
     ["Buying power", fmtUSD(trade.buying_power)],
     ["Last trade date", trade.last_trade_date || "none"],
@@ -68,8 +68,8 @@ export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
         <TableCell className="px-1 py-2">{quantity}</TableCell>
         <TableCell className="px-1 py-2">{fmtUSD(trade.entry_price)}</TableCell>
         <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.current_price)}</TableCell>
-        <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.pl_open)}`}>
-          {fmtPL(trade.pl_open)}
+        <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.total_pl)}`}>
+          {fmtPL(trade.total_pl)}
         </TableCell>
         <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.pct_pl)}`}>
           {fmtPct(trade.pct_pl)}

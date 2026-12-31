@@ -8,7 +8,7 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Ticker"), "nvda");
   await user.type(screen.getByLabelText("Strike"), "195");
   await user.type(screen.getByLabelText("Entry Price"), "6.25");
-  await user.type(screen.getByLabelText("Buy Price (Debit)"), "6.25");
+  await user.type(screen.getByLabelText("Buy Price (first premium, $)"), "6.25");
   await user.type(screen.getByLabelText("Buying Power"), "10000");
   await user.type(screen.getByLabelText("Fees"), "1");
   await user.type(screen.getByLabelText("Roll Credit (negative if paid)"), "-2");
@@ -48,6 +48,18 @@ describe("OptionTradeModal", () => {
       expect(screen.getByText("Strike must be greater than 0.")).toBeInTheDocument();
       expect(screen.getByText("Expiration date is required.")).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("takes a blank buy price from the entry price", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      await fillRequiredFields(user);
+      await user.clear(screen.getByLabelText("Buy Price (first premium, $)"));
+      await user.click(screen.getByRole("button", { name: "Add Trade" }));
+
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ buy_price: 625 }));
     });
 
     it("requires a close price once a trade is marked closed", async () => {

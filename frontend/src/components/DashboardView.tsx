@@ -12,13 +12,13 @@ const EXPIRING_SOON_DAYS = 7;
 
 function summarizeOptions(trades: OptionTrade[]) {
   const open = trades.filter((t) => t.status === "open");
-  const priced = open.filter((t) => t.pl_open !== null);
+  const priced = open.filter((t) => t.total_pl !== null);
   return {
     openCount: open.length,
     openPl:
       open.length > 0 && priced.length === 0
         ? null
-        : priced.reduce((sum, t) => sum + (t.pl_open ?? 0), 0),
+        : priced.reduce((sum, t) => sum + (t.total_pl ?? 0), 0),
     unpricedCount: open.length - priced.length,
     expiringCount: open.filter((t) => t.remaining_dte >= 0 && t.remaining_dte <= EXPIRING_SOON_DAYS)
       .length,

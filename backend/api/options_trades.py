@@ -63,7 +63,12 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
         else:
             pl_open = (current_price - t.entry_price) * 100 * t.contracts
         pct_pl = pl_open / entry_value if entry_value != 0 else 0.0
-        total_pl = pl_open + t.rolls_credit - t.fees
+        # Across rolls: cash collected (first premium, then each roll's net) against
+        # what it would cost to close now. entry_price is only the latest leg.
+        value = current_price * 100 * t.contracts
+        position = -value if t.direction == "short" else value
+        first_premium = t.buy_price if t.direction == "short" else -t.buy_price
+        total_pl = first_premium + t.rolls_credit + position - t.fees
         roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
 
     return OptionTradeOut(

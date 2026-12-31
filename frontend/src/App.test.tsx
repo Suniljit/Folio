@@ -89,7 +89,7 @@ function tradeResponse(
 async function fillRequiredTradeFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Strike"), "195");
   await user.type(screen.getByLabelText("Entry Price"), "6.25");
-  await user.type(screen.getByLabelText("Buy Price (Debit)"), "6.25");
+  await user.type(screen.getByLabelText("Buy Price (first premium, $)"), "6.25");
   await user.type(screen.getByLabelText("Buying Power"), "10000");
   fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2099-07-31" } });
 }

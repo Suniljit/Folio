@@ -120,8 +120,11 @@ function validate(form: typeof emptyForm): Record<string, string> {
   const buyingPowerError = positiveNumberError(form.buying_power, "Buying power");
   if (buyingPowerError) errors.buying_power = buyingPowerError;
 
-  const buyPriceError = positiveNumberError(form.buy_price, "Buy price");
-  if (buyPriceError) errors.buy_price = buyPriceError;
+  // Left blank, it is taken from the entry price (see handleSubmit).
+  if (form.buy_price.trim() !== "") {
+    const buyPriceError = positiveNumberError(form.buy_price, "Buy price");
+    if (buyPriceError) errors.buy_price = buyPriceError;
+  }
 
   const feesError = nonNegativeNumberError(form.fees, "Fees");
   if (feesError) errors.fees = feesError;
@@ -210,7 +213,10 @@ export function OptionTradeModal({
         direction: form.direction,
         expiration_date: form.expiration_date,
         buying_power: Number(form.buying_power),
-        buy_price: Number(form.buy_price),
+        buy_price:
+          form.buy_price.trim() === ""
+            ? Math.round(Number(form.entry_price) * Number(form.contracts) * 10000) / 100
+            : Number(form.buy_price),
         fees: form.fees.trim() === "" ? 0 : Number(form.fees),
         rolls_credit: form.rolls_credit.trim() === "" ? 0 : Number(form.rolls_credit),
         last_trade_date: form.last_trade_date,
@@ -421,7 +427,7 @@ export function OptionTradeModal({
                 <legend>Money</legend>
                 <div className="modal-field-row">
                   {numberField("entry_price", "Entry Price")}
-                  {numberField("buy_price", "Buy Price (Debit)")}
+                  {numberField("buy_price", "Buy Price (first premium, $)", "from entry price")}
                 </div>
                 <div className="modal-field-row">
                   {numberField("buying_power", "Buying Power")}

@@ -25,3 +25,9 @@ The person the trade idea came from, usually Sunil, Adam or Bang.
 
 **Missing price**:
 No usable quote for a ticker or contract. Price and everything derived from it are blank (`n/a`), never `0`.
+
+**Buy price**:
+The premium from the first sale (or purchase) of a position, in total dollars. It stays the same through rolls.
+
+**Roll credit**:
+The net cash of all rolls after the first trade, including the latest premium and any assigned shares. Negative if money was paid.

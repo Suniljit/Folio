@@ -21,7 +21,12 @@ describe("OptionTradeRow", () => {
   });
 
   it("shows n/a rather than a profit when there is no price", () => {
-    const trade = makeOptionTrade({ current_price: null, pl_open: null, pct_pl: null });
+    const trade = makeOptionTrade({
+      current_price: null,
+      pl_open: null,
+      pct_pl: null,
+      total_pl: null,
+    });
     render(<OptionTradeRow trade={trade} onEdit={vi.fn()} />);
 
     expect(screen.getAllByText("n/a")).toHaveLength(3);

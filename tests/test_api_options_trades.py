@@ -16,7 +16,7 @@ def valid_trade(**overrides) -> dict:
         "direction": "short",
         "expiration_date": expiration.isoformat(),
         "buying_power": 10000.0,
-        "buy_price": 6.25,
+        "buy_price": 625.0,
         "fees": 1.0,
         "rolls_credit": 2.0,
         "last_trade_date": "",
@@ -79,6 +79,17 @@ def test_computed_fields_match_formulas_for_long(client):
     assert row["pct_pl"] == pl_open / entry_value
     assert row["total_pl"] == total_pl
     assert row["roi"] == total_pl / 10000.0
+
+
+def test_total_pl_of_a_rolled_put_uses_the_first_premium(client):
+    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=30.0)):
+        row = client.post(
+            "/api/options-trades",
+            json=valid_trade(buy_price=800, rolls_credit=-900, entry_price=50.0, fees=1.0),
+        ).json()
+
+    assert row["pl_open"] == 2000  # the latest put on its own is up
+    assert row["total_pl"] == 800 - 900 - 3000 - 1  # the position is not
 
 
 def test_update_option_trade_changes_fields_and_keeps_id(client):
