@@ -41,6 +41,7 @@ function response(overrides: Partial<Omit<Holding, "clientKey">> = {}): Holdings
       market_value: holding.market_value,
       total_cost: holding.total_cost,
       unrealized_pl: holding.unrealized_pl,
+      unpriced_count: 0,
     },
   };
 }
@@ -65,6 +66,9 @@ function tradeRow(
     strike: 195,
     entry_price: 6.25,
     contracts: 1,
+    status: "open",
+    close_date: "",
+    close_price: null,
     entry_value: 625,
     remaining_dte: 17,
     current_price: 5.5,
@@ -83,17 +87,11 @@ function tradeResponse(
 }
 
 async function fillRequiredTradeFields(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByPlaceholderText("e.g. CSP"), "CSP");
-  await user.type(screen.getByPlaceholderText("0"), "1");
-  await user.selectOptions(screen.getAllByRole("combobox")[0], "put");
-  const priceInputs = screen.getAllByPlaceholderText("0.00");
-  await user.type(priceInputs[0], "195");
-  await user.type(priceInputs[1], "6.25");
-  await user.type(priceInputs[2], "6.25");
-  await user.type(priceInputs[3], "10000");
-  const dateInputs = document.body.querySelectorAll('input[type="date"]');
-  fireEvent.change(dateInputs[0], { target: { value: "2026-06-23" } });
-  fireEvent.change(dateInputs[1], { target: { value: "2026-07-31" } });
+  await user.type(screen.getByLabelText("Strike"), "195");
+  await user.type(screen.getByLabelText("Entry Price"), "6.25");
+  await user.type(screen.getByLabelText("Buy Price (Debit)"), "6.25");
+  await user.type(screen.getByLabelText("Buying Power"), "10000");
+  fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2099-07-31" } });
 }
 
 describe("App", () => {
@@ -230,7 +228,7 @@ describe("App", () => {
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Trades" }));
 
-    expect(await screen.findByText("NVDA")).toBeInTheDocument();
+    expect(await screen.findByText("NVDA 195 P")).toBeInTheDocument();
     expect(mockedGetOptionTrades).toHaveBeenCalledTimes(1);
   });
 
@@ -241,17 +239,16 @@ describe("App", () => {
 
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Trades" }));
-    await screen.findByText("NVDA");
+    await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
-    await user.type(screen.getByPlaceholderText("e.g. Sunil"), "Adam");
-    await user.type(screen.getByPlaceholderText("AAPL"), "msft");
-    await user.selectOptions(screen.getAllByRole("combobox")[1], "short");
+    await user.selectOptions(screen.getByLabelText("Origin"), "Adam");
+    await user.type(screen.getByLabelText("Ticker"), "msft");
     await fillRequiredTradeFields(user);
     await user.click(screen.getByRole("button", { name: "Add Trade" }));
 
     await waitFor(() => expect(mockedCreateOptionTrade).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Trade added!")).toBeInTheDocument();
-    expect(await screen.findByText("MSFT")).toBeInTheDocument();
+    expect(await screen.findByText("MSFT 195 P")).toBeInTheDocument();
   });
 
   it("deletes a trade from the Edit modal after confirmation", async () => {
@@ -261,14 +258,14 @@ describe("App", () => {
 
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Trades" }));
-    await screen.findByText("NVDA");
+    await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /edit/i }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(mockedDeleteOptionTrade).toHaveBeenCalledWith(1));
     expect(await screen.findByText("Trade deleted!")).toBeInTheDocument();
-    expect(screen.queryByText("NVDA")).not.toBeInTheDocument();
+    expect(screen.queryByText("NVDA 195 P")).not.toBeInTheDocument();
   });
 
   it("skips the poll tick for both holdings and trades while a trade modal is open", async () => {
@@ -278,7 +275,7 @@ describe("App", () => {
 
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Trades" }));
-    await screen.findByText("NVDA");
+    await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
 
     mockedGetHoldings.mockClear();

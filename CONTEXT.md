@@ -16,3 +16,12 @@ The premium per contract at trade entry — the price paid for a `long` position
 
 **Contracts**:
 The number of option contracts in a trade, always a positive magnitude. Direction of exposure comes from `direction`, not from the sign of `contracts`.
+
+**Status**:
+Where an option trade stands: `open`, `closed` (bought or sold back), `expired` or `assigned`. Only open trades are priced live. A closed trade is valued at its close price; an expired or assigned option is valued at 0.
+
+**Origin**:
+The person the trade idea came from, usually Sunil, Adam or Bang.
+
+**Missing price**:
+No usable quote for a ticker or contract. Price and everything derived from it are blank (`n/a`), never `0`.

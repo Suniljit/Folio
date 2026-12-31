@@ -5,7 +5,14 @@ import { StatCards } from "./StatCards";
 describe("StatCards", () => {
   it("renders formatted totals", () => {
     render(
-      <StatCards totals={{ market_value: 6306.4, total_cost: 4001.5, unrealized_pl: 2304.9 }} />,
+      <StatCards
+        totals={{
+          market_value: 6306.4,
+          total_cost: 4001.5,
+          unrealized_pl: 2304.9,
+          unpriced_count: 0,
+        }}
+      />,
     );
 
     expect(screen.getByText("$6,306.40")).toBeInTheDocument();
@@ -25,5 +32,7 @@ describe("StatCards", () => {
 });
 
 function render_props(unrealized_pl: number) {
-  return <StatCards totals={{ market_value: 0, total_cost: 0, unrealized_pl }} />;
+  return (
+    <StatCards totals={{ market_value: 0, total_cost: 0, unrealized_pl, unpriced_count: 0 }} />
+  );
 }

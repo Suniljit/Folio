@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
-import type { OptionTrade } from "../types";
+import type { OptionTradeFields, TradeStatus } from "../types";
 
 const emptyForm = {
   origin: "",
@@ -20,26 +20,33 @@ const emptyForm = {
   strike: "",
   entry_price: "",
   contracts: "",
+  status: "open",
+  close_date: "",
+  close_price: "",
 };
 
-type OptionTradeFields = Pick<
-  OptionTrade,
-  | "origin"
-  | "open_date"
-  | "ticker"
-  | "strategy"
-  | "option_type"
-  | "direction"
-  | "expiration_date"
-  | "buying_power"
-  | "buy_price"
-  | "fees"
-  | "rolls_credit"
-  | "last_trade_date"
-  | "strike"
-  | "entry_price"
-  | "contracts"
->;
+const ORIGINS = ["Sunil", "Adam", "Bang"];
+const STRATEGIES = ["CSP", "Covered Call", "Long Put", "Long Call"];
+const OTHER = "__other__";
+
+function localToday(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// Most trades are cash-secured puts, so a new one starts there.
+function newTradeForm(): typeof emptyForm {
+  return {
+    ...emptyForm,
+    origin: "Sunil",
+    strategy: "CSP",
+    option_type: "put",
+    direction: "short",
+    contracts: "1",
+    open_date: localToday(),
+  };
+}
 
 const TICKER_PATTERN = /^[A-Z]{1,5}$/;
 
@@ -60,6 +67,9 @@ function toForm(values: OptionTradeFields): typeof emptyForm {
     strike: String(values.strike),
     entry_price: String(values.entry_price),
     contracts: String(values.contracts),
+    status: values.status,
+    close_date: values.close_date,
+    close_price: values.close_price === null ? "" : String(values.close_price),
   };
 }
 
@@ -116,8 +126,18 @@ function validate(form: typeof emptyForm): Record<string, string> {
   const feesError = nonNegativeNumberError(form.fees, "Fees");
   if (feesError) errors.fees = feesError;
 
-  const rollsCreditError = nonNegativeNumberError(form.rolls_credit, "Rolls credit");
-  if (rollsCreditError) errors.rolls_credit = rollsCreditError;
+  if (form.rolls_credit.trim() !== "" && Number.isNaN(Number(form.rolls_credit))) {
+    errors.rolls_credit = "Roll credit must be a number.";
+  }
+
+  if (form.status === "closed") {
+    if (form.close_price.trim() === "") errors.close_price = "Close price is required.";
+    const closePriceError = nonNegativeNumberError(form.close_price, "Close price");
+    if (closePriceError) errors.close_price = closePriceError;
+  }
+  if (form.status !== "open" && form.close_date && form.close_date < form.open_date) {
+    errors.close_date = "Close date must not be before open date.";
+  }
 
   return errors;
 }
@@ -140,13 +160,19 @@ export function OptionTradeModal({
   onDelete,
 }: OptionTradeModalProps) {
   const [form, setForm] = useState(emptyForm);
+  const [customFields, setCustomFields] = useState({ origin: false, strategy: false });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setForm(mode === "edit" && initialValues ? toForm(initialValues) : emptyForm);
+    const next = mode === "edit" && initialValues ? toForm(initialValues) : newTradeForm();
+    setForm(next);
+    setCustomFields({
+      origin: next.origin !== "" && !ORIGINS.includes(next.origin),
+      strategy: next.strategy !== "" && !STRATEGIES.includes(next.strategy),
+    });
     setFieldErrors({});
     setSubmitting(false);
     setConfirmingDelete(false);
@@ -191,6 +217,9 @@ export function OptionTradeModal({
         strike: Number(form.strike),
         entry_price: Number(form.entry_price),
         contracts: Number(form.contracts),
+        status: form.status as TradeStatus,
+        close_date: form.status === "open" ? "" : form.close_date,
+        close_price: form.status === "closed" ? Number(form.close_price) : null,
       });
       setForm(emptyForm);
       setFieldErrors({});
@@ -212,11 +241,110 @@ export function OptionTradeModal({
   const fieldError = (field: string) =>
     fieldErrors[field] ? <div className="modal-field-error">{fieldErrors[field]}</div> : null;
 
+  const setStatus = (status: string) => {
+    setForm((f) => ({
+      ...f,
+      status,
+      close_date:
+        status === "open"
+          ? ""
+          : f.close_date || (status === "closed" ? localToday() : f.expiration_date),
+    }));
+    setFieldErrors((errs) => ({ ...errs, status: "" }));
+  };
+
+  const textField = (
+    field: keyof typeof emptyForm,
+    label: string,
+    props: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
+    <div className="modal-field">
+      <label className="modal-field-label" htmlFor={`trade-${field}`}>
+        {label}
+      </label>
+      <input
+        id={`trade-${field}`}
+        className={inputClass(field)}
+        value={form[field]}
+        onChange={(e) => setField(field, e.target.value)}
+        {...props}
+      />
+      {fieldError(field)}
+    </div>
+  );
+
+  const numberField = (field: keyof typeof emptyForm, label: string, placeholder = "0.00") =>
+    textField(field, label, { type: "number", placeholder });
+
+  const selectField = (
+    field: keyof typeof emptyForm,
+    label: string,
+    options: [string, string][],
+    onChange: (value: string) => void = (value) => setField(field, value),
+  ) => (
+    <div className="modal-field">
+      <label className="modal-field-label" htmlFor={`trade-${field}`}>
+        {label}
+      </label>
+      <select
+        id={`trade-${field}`}
+        className={inputClass(field)}
+        value={form[field]}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+      {fieldError(field)}
+    </div>
+  );
+
+  // A dropdown of the usual values, with a text box for anything else.
+  const choiceField = (field: "origin" | "strategy", label: string, choices: string[]) => {
+    const custom = customFields[field];
+    return (
+      <div className="modal-field">
+        <label className="modal-field-label" htmlFor={`trade-${field}`}>
+          {label}
+        </label>
+        <select
+          id={`trade-${field}`}
+          className={inputClass(field)}
+          value={custom ? OTHER : form[field]}
+          onChange={(e) => {
+            const other = e.target.value === OTHER;
+            setCustomFields((c) => ({ ...c, [field]: other }));
+            setField(field, other ? "" : e.target.value);
+          }}
+        >
+          {choices.map((choice) => (
+            <option key={choice} value={choice}>
+              {choice}
+            </option>
+          ))}
+          <option value={OTHER}>Other…</option>
+        </select>
+        {custom && (
+          <input
+            aria-label={`Other ${label.toLowerCase()}`}
+            className={inputClass(field)}
+            value={form[field]}
+            onChange={(e) => setField(field, e.target.value)}
+          />
+        )}
+        {fieldError(field)}
+      </div>
+    );
+  };
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
       <DialogContent
         aria-label={title}
-        className="max-w-[460px] gap-[22px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85),0_0_0_1px_oklch(0.76_0.09_85_/_0.12),0_0_60px_-10px_oklch(0.76_0.09_85_/_0.15)]"
+        className="max-w-[520px] gap-[22px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85),0_0_0_1px_oklch(0.76_0.09_85_/_0.12),0_0_60px_-10px_oklch(0.76_0.09_85_/_0.15)]"
       >
         {confirmingDelete ? (
           <>
@@ -249,199 +377,84 @@ export function OptionTradeModal({
               </DialogTitle>
             </DialogHeader>
 
-            <div className="modal-fields max-h-[60vh] overflow-y-auto pr-1">
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Origin</label>
-                  <input
-                    autoFocus
-                    className={inputClass("origin")}
-                    placeholder="e.g. Sunil"
-                    value={form.origin}
-                    onChange={(e) => setField("origin", e.target.value)}
-                  />
-                  {fieldError("origin")}
+            <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
+              <fieldset className="modal-group">
+                <legend>Trade</legend>
+                <div className="modal-field-row">
+                  {textField("ticker", "Ticker", {
+                    autoFocus: true,
+                    placeholder: "AAPL",
+                    className: `${inputClass("ticker")} modal-input-ticker`,
+                    onChange: (e) => setField("ticker", e.target.value.toUpperCase()),
+                  })}
+                  {choiceField("origin", "Origin", ORIGINS)}
                 </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Ticker</label>
-                  <input
-                    className={`${inputClass("ticker")} modal-input-ticker`}
-                    placeholder="AAPL"
-                    value={form.ticker}
-                    onChange={(e) => setField("ticker", e.target.value.toUpperCase())}
-                  />
-                  {fieldError("ticker")}
+                <div className="modal-field-row">
+                  {choiceField("strategy", "Strategy", STRATEGIES)}
+                  {selectField("option_type", "Option Type", [
+                    ["put", "Put"],
+                    ["call", "Call"],
+                  ])}
                 </div>
-              </div>
+                <div className="modal-field-row">
+                  {selectField("direction", "Direction", [
+                    ["short", "Short (Sell)"],
+                    ["long", "Long (Buy)"],
+                  ])}
+                  {numberField("contracts", "Contracts", "0")}
+                </div>
+              </fieldset>
 
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Strategy</label>
-                  <input
-                    className={inputClass("strategy")}
-                    placeholder="e.g. CSP"
-                    value={form.strategy}
-                    onChange={(e) => setField("strategy", e.target.value)}
-                  />
-                  {fieldError("strategy")}
+              <fieldset className="modal-group">
+                <legend>Contract</legend>
+                <div className="modal-field-row">
+                  {numberField("strike", "Strike")}
+                  {textField("expiration_date", "Expiration", { type: "date" })}
                 </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Contracts</label>
-                  <input
-                    type="number"
-                    className={inputClass("contracts")}
-                    placeholder="0"
-                    value={form.contracts}
-                    onChange={(e) => setField("contracts", e.target.value)}
-                  />
-                  {fieldError("contracts")}
+                <div className="modal-field-row">
+                  {textField("open_date", "Open Date", { type: "date" })}
+                  {textField("last_trade_date", "Last Trade Date", { type: "date" })}
                 </div>
-              </div>
+              </fieldset>
 
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Option Type</label>
-                  <select
-                    className={inputClass("option_type")}
-                    value={form.option_type}
-                    onChange={(e) => setField("option_type", e.target.value)}
-                  >
-                    <option value="">Select…</option>
-                    <option value="call">Call</option>
-                    <option value="put">Put</option>
-                  </select>
-                  {fieldError("option_type")}
+              <fieldset className="modal-group">
+                <legend>Money</legend>
+                <div className="modal-field-row">
+                  {numberField("entry_price", "Entry Price")}
+                  {numberField("buy_price", "Buy Price (Debit)")}
                 </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Direction</label>
-                  <select
-                    className={inputClass("direction")}
-                    value={form.direction}
-                    onChange={(e) => setField("direction", e.target.value)}
-                  >
-                    <option value="">Select…</option>
-                    <option value="long">Long (Buy)</option>
-                    <option value="short">Short (Sell)</option>
-                  </select>
-                  {fieldError("direction")}
+                <div className="modal-field-row">
+                  {numberField("buying_power", "Buying Power")}
+                  {numberField("fees", "Fees")}
                 </div>
-              </div>
+                <div className="modal-field-row">
+                  {numberField("rolls_credit", "Roll Credit (negative if paid)")}
+                </div>
+              </fieldset>
 
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Open Date</label>
-                  <input
-                    type="date"
-                    className={inputClass("open_date")}
-                    value={form.open_date}
-                    onChange={(e) => setField("open_date", e.target.value)}
-                  />
-                  {fieldError("open_date")}
+              <fieldset className="modal-group">
+                <legend>Status</legend>
+                <div className="modal-field-row">
+                  {selectField(
+                    "status",
+                    "Status",
+                    [
+                      ["open", "Open"],
+                      ["closed", "Closed"],
+                      ["expired", "Expired"],
+                      ["assigned", "Assigned"],
+                    ],
+                    setStatus,
+                  )}
+                  {form.status !== "open" &&
+                    textField("close_date", "Close Date", { type: "date" })}
                 </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Expiration</label>
-                  <input
-                    type="date"
-                    className={inputClass("expiration_date")}
-                    value={form.expiration_date}
-                    onChange={(e) => setField("expiration_date", e.target.value)}
-                  />
-                  {fieldError("expiration_date")}
-                </div>
-              </div>
-
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Last Trade Date</label>
-                  <input
-                    type="date"
-                    className={inputClass("last_trade_date")}
-                    value={form.last_trade_date}
-                    onChange={(e) => setField("last_trade_date", e.target.value)}
-                  />
-                  {fieldError("last_trade_date")}
-                </div>
-              </div>
-
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Strike</label>
-                  <input
-                    type="number"
-                    className={inputClass("strike")}
-                    placeholder="0.00"
-                    value={form.strike}
-                    onChange={(e) => setField("strike", e.target.value)}
-                  />
-                  {fieldError("strike")}
-                </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Entry Price</label>
-                  <input
-                    type="number"
-                    className={inputClass("entry_price")}
-                    placeholder="0.00"
-                    value={form.entry_price}
-                    onChange={(e) => setField("entry_price", e.target.value)}
-                  />
-                  {fieldError("entry_price")}
-                </div>
-              </div>
-
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Buy Price (Debit)</label>
-                  <input
-                    type="number"
-                    className={inputClass("buy_price")}
-                    placeholder="0.00"
-                    value={form.buy_price}
-                    onChange={(e) => setField("buy_price", e.target.value)}
-                  />
-                  {fieldError("buy_price")}
-                </div>
-                <div />
-              </div>
-
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Buying Power</label>
-                  <input
-                    type="number"
-                    className={inputClass("buying_power")}
-                    placeholder="0.00"
-                    value={form.buying_power}
-                    onChange={(e) => setField("buying_power", e.target.value)}
-                  />
-                  {fieldError("buying_power")}
-                </div>
-                <div className="modal-field">
-                  <label className="modal-field-label">Fees</label>
-                  <input
-                    type="number"
-                    className={inputClass("fees")}
-                    placeholder="0.00"
-                    value={form.fees}
-                    onChange={(e) => setField("fees", e.target.value)}
-                  />
-                  {fieldError("fees")}
-                </div>
-              </div>
-
-              <div className="modal-field-row">
-                <div className="modal-field">
-                  <label className="modal-field-label">Rolls Credit</label>
-                  <input
-                    type="number"
-                    className={inputClass("rolls_credit")}
-                    placeholder="0.00"
-                    value={form.rolls_credit}
-                    onChange={(e) => setField("rolls_credit", e.target.value)}
-                  />
-                  {fieldError("rolls_credit")}
-                </div>
-                <div />
-              </div>
+                {form.status === "closed" && (
+                  <div className="modal-field-row">
+                    {numberField("close_price", "Close Price (per share)")}
+                  </div>
+                )}
+              </fieldset>
 
               {fieldErrors._global && <div className="modal-error">{fieldErrors._global}</div>}
             </div>

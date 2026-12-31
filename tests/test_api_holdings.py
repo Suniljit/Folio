@@ -15,7 +15,12 @@ def test_get_holdings_empty_db(client):
     assert response.status_code == 200
     body = response.json()
     assert body["holdings"] == []
-    assert body["totals"] == {"market_value": 0.0, "total_cost": 0.0, "unrealized_pl": 0.0}
+    assert body["totals"] == {
+        "market_value": 0.0,
+        "total_cost": 0.0,
+        "unrealized_pl": 0.0,
+        "unpriced_count": 0,
+    }
 
 
 def test_create_holding_returns_computed_fields(client):
@@ -93,13 +98,18 @@ def test_delete_nonexistent_holding_returns_404(client):
     assert response.status_code == 404
 
 
-def test_price_fetch_failure_falls_back_to_zero(client):
-    with patch("backend.api.holdings.fetch_prices", return_value={"AAPL": 0.0}):
-        response = client.post("/api/holdings", json=VALID_HOLDING)
+def test_missing_price_leaves_value_and_pl_blank(client):
+    with patch("backend.api.holdings.fetch_prices", return_value={"AAPL": None}):
+        row = client.post("/api/holdings", json=VALID_HOLDING).json()
+        totals = client.get("/api/holdings").json()["totals"]
 
-    row = response.json()
-    assert row["current_price"] == 0.0
-    assert row["market_value"] == 0.0
+    assert row["current_price"] is None
+    assert row["market_value"] is None
+    assert row["unrealized_pl"] is None
+    assert totals["market_value"] is None
+    assert totals["unrealized_pl"] is None
+    assert totals["total_cost"] == 1005
+    assert totals["unpriced_count"] == 1
 
 
 def test_blank_company_name_is_rejected(client):

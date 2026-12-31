@@ -1,6 +1,6 @@
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
-import { fmtPL, fmtUSD } from "../format";
+import { fmtPL, fmtUSD, plClass } from "../format";
 import type { Holding } from "../types";
 
 interface HoldingRowProps {
@@ -9,8 +9,6 @@ interface HoldingRowProps {
 }
 
 export function HoldingRow({ holding, onEdit }: HoldingRowProps) {
-  const plClass = holding.unrealized_pl >= 0 ? "positive" : "negative";
-
   return (
     <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
       <TableCell className="py-2 pr-1 pl-5">{holding.company_name}</TableCell>
@@ -21,7 +19,7 @@ export function HoldingRow({ holding, onEdit }: HoldingRowProps) {
       <TableCell className="cell-computed px-1 py-2">{fmtUSD(holding.current_price)}</TableCell>
       <TableCell className="cell-computed px-1 py-2">{fmtUSD(holding.total_cost)}</TableCell>
       <TableCell className="cell-computed px-1 py-2">{fmtUSD(holding.market_value)}</TableCell>
-      <TableCell className={`cell-computed px-1 py-2 ${plClass}`}>
+      <TableCell className={`cell-computed px-1 py-2 ${plClass(holding.unrealized_pl)}`}>
         {fmtPL(holding.unrealized_pl)}
       </TableCell>
       <TableCell className="py-2 pr-5 pl-1 text-center">

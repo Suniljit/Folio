@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { AddOptionTradeButton } from "./AddOptionTradeButton";
-import { OptionTradeRow } from "./OptionTradeRow";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "./ui/table";
+import { OPTION_COLUMN_COUNT, OptionTradeRow } from "./OptionTradeRow";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import type { OptionTrade } from "../types";
 
 interface OptionTradesTableProps {
@@ -10,31 +11,17 @@ interface OptionTradesTableProps {
   onAddOpen: () => void;
 }
 
-const columnWidths = [
-  "90px",
-  "100px",
-  "80px",
-  "110px",
-  "80px",
-  "80px",
-  "100px",
-  "110px",
-  "100px",
-  "80px",
-  "100px",
-  "110px",
-  "80px",
-  "100px",
-  "80px",
-  "100px",
-  "90px",
-  "100px",
-  "100px",
-  "80px",
-  "100px",
-  "80px",
-  "70px",
+type Filter = "open" | "finished" | "all";
+
+const filters: { id: Filter; label: string }[] = [
+  { id: "open", label: "Open" },
+  { id: "finished", label: "Closed" },
+  { id: "all", label: "All" },
 ];
+
+const columns = ["Position", "Origin", "DTE", "Qty", "Entry", "Now", "P/L", "% P/L", ""];
+
+const columnWidths = ["28%", "10%", "10%", "6%", "10%", "10%", "11%", "9%", "6%"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";
@@ -45,53 +32,68 @@ export function OptionTradesTable({
   onEdit,
   onAddOpen,
 }: OptionTradesTableProps) {
+  const [filter, setFilter] = useState<Filter>("open");
+
+  // Soonest expiry first; finished trades show the most recent first.
+  const visible = optionTrades
+    .filter((t) => filter === "all" || (t.status === "open") === (filter === "open"))
+    .sort((a, b) => {
+      const order = a.expiration_date.localeCompare(b.expiration_date);
+      return filter === "finished" ? -order : order;
+    });
+
   return (
-    <div className="trades-panel">
-      {!ibkrConnected && (
-        <div className="mb-3 rounded-[10px] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-4 py-2 text-[13px] text-[oklch(0.7_0.14_60)]">
-          IBKR not connected — prices may be stale. Open TWS and make sure the API is enabled.
-        </div>
-      )}
-      <Table className="table-fixed">
-        <colgroup>
-          {columnWidths.map((width, i) => (
-            <col key={i} style={{ width }} />
-          ))}
-        </colgroup>
-        <TableHeader>
-          <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
-            <TableHead className={headerClass}>Origin</TableHead>
-            <TableHead className={headerClass}>Open Date</TableHead>
-            <TableHead className={headerClass}>Ticker</TableHead>
-            <TableHead className={headerClass}>Strategy</TableHead>
-            <TableHead className={headerClass}>Type</TableHead>
-            <TableHead className={headerClass}>Direction</TableHead>
-            <TableHead className={headerClass}>Expiration</TableHead>
-            <TableHead className={headerClass}>Buying Power</TableHead>
-            <TableHead className={headerClass}>Buy Price</TableHead>
-            <TableHead className={headerClass}>Fees</TableHead>
-            <TableHead className={headerClass}>Rolls Credit</TableHead>
-            <TableHead className={headerClass}>Last Trade</TableHead>
-            <TableHead className={headerClass}>Strike</TableHead>
-            <TableHead className={headerClass}>Entry Price</TableHead>
-            <TableHead className={headerClass}>Contracts</TableHead>
-            <TableHead className={headerClass}>Entry Value</TableHead>
-            <TableHead className={headerClass}>Rem. DTE</TableHead>
-            <TableHead className={headerClass}>Current Price</TableHead>
-            <TableHead className={headerClass}>P/L Open</TableHead>
-            <TableHead className={headerClass}>% P/L</TableHead>
-            <TableHead className={headerClass}>Total P/L</TableHead>
-            <TableHead className={headerClass}>ROI</TableHead>
-            <TableHead className={headerClass} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {optionTrades.map((t) => (
-            <OptionTradeRow key={t.clientKey} trade={t} onEdit={onEdit} />
-          ))}
-        </TableBody>
-      </Table>
-      <AddOptionTradeButton onOpen={onAddOpen} />
-    </div>
+    <>
+      <div className="trade-filters">
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={`trade-filter ${f.id === filter ? "active" : ""}`}
+            aria-pressed={f.id === filter}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      <div className="trades-panel">
+        {!ibkrConnected && (
+          <div className="mb-3 rounded-[10px] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-4 py-2 text-[13px] text-[oklch(0.7_0.14_60)]">
+            IBKR not connected, so open trades have no price. Open TWS and make sure the API is
+            enabled.
+          </div>
+        )}
+        <Table className="table-fixed">
+          <colgroup>
+            {columnWidths.map((width, i) => (
+              <col key={i} style={{ width }} />
+            ))}
+          </colgroup>
+          <TableHeader>
+            <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+              {columns.map((label) => (
+                <TableHead key={label} className={headerClass}>
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visible.map((t) => (
+              <OptionTradeRow key={t.clientKey} trade={t} onEdit={onEdit} />
+            ))}
+            {visible.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={OPTION_COLUMN_COUNT} className="cell-computed px-5 py-4">
+                  No trades here yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+        <AddOptionTradeButton onOpen={onAddOpen} />
+      </div>
+    </>
   );
 }

@@ -109,6 +109,90 @@
   gap: 16px;
 }
 
+.trade-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: -14px;
+}
+
+.trade-filter {
+  padding: 6px 16px;
+  border-radius: 9px;
+  border: 1px solid var(--color-gold-border);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.trade-filter.active {
+  background: var(--color-gold-border);
+  color: var(--color-heading);
+}
+
+.position-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.status-badge {
+  font-size: 11px;
+  text-transform: capitalize;
+  border: 1px solid var(--color-gold-border);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+.status-badge-warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+  color: oklch(0.7 0.14 60);
+}
+
+.trade-details {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.trade-details dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.trade-details dd {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: none;
+  border-top: 1px solid var(--color-gold-border);
+  margin: 0;
+  padding: 12px 0 0;
+}
+
+.modal-group legend {
+  padding-right: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
 .modal-field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

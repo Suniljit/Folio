@@ -6,22 +6,26 @@ export interface Holding {
   shares_owned: number;
   avg_price: number;
   fees: number;
-  current_price: number;
+  current_price: number | null;
   total_cost: number;
-  market_value: number;
-  unrealized_pl: number;
+  market_value: number | null;
+  unrealized_pl: number | null;
 }
 
 export interface Totals {
-  market_value: number;
+  // market_value and unrealized_pl cover priced holdings only; null if none are priced.
+  market_value: number | null;
   total_cost: number;
-  unrealized_pl: number;
+  unrealized_pl: number | null;
+  unpriced_count: number;
 }
 
 export interface HoldingsResponse {
   holdings: Omit<Holding, "clientKey">[];
   totals: Totals;
 }
+
+export type TradeStatus = "open" | "closed" | "expired" | "assigned";
 
 export interface OptionTrade {
   id: number | null;
@@ -41,14 +45,39 @@ export interface OptionTrade {
   strike: number;
   entry_price: number;
   contracts: number;
+  status: TradeStatus;
+  close_date: string;
+  close_price: number | null;
   entry_value: number;
   remaining_dte: number;
-  current_price: number;
-  pl_open: number;
-  pct_pl: number;
-  total_pl: number;
-  roi: number;
+  current_price: number | null;
+  pl_open: number | null;
+  pct_pl: number | null;
+  total_pl: number | null;
+  roi: number | null;
 }
+
+export type OptionTradeFields = Pick<
+  OptionTrade,
+  | "origin"
+  | "open_date"
+  | "ticker"
+  | "strategy"
+  | "option_type"
+  | "direction"
+  | "expiration_date"
+  | "buying_power"
+  | "buy_price"
+  | "fees"
+  | "rolls_credit"
+  | "last_trade_date"
+  | "strike"
+  | "entry_price"
+  | "contracts"
+  | "status"
+  | "close_date"
+  | "close_price"
+>;
 
 export interface OptionTradesResponse {
   option_trades: Omit<OptionTrade, "clientKey">[];

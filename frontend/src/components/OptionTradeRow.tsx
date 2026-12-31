@@ -1,43 +1,99 @@
+import { useState } from "react";
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
-import { fmtUSD, fmtPct } from "../format";
+import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
 import type { OptionTrade } from "../types";
+
+export const OPTION_COLUMN_COUNT = 9;
 
 interface OptionTradeRowProps {
   trade: OptionTrade;
   onEdit: (clientKey: string) => void;
 }
 
+function shortDate(iso: string): string {
+  const parsed = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const isOpen = trade.status === "open";
+  const contract = `${trade.ticker} ${trade.strike} ${trade.option_type === "call" ? "C" : "P"}`;
+  const quantity = trade.direction === "short" ? -trade.contracts : trade.contracts;
+
+  const details: [string, string][] = [
+    ["Strategy", trade.strategy],
+    ["Direction", trade.direction === "short" ? "Short (sold)" : "Long (bought)"],
+    ["Status", trade.status],
+    ["Open date", trade.open_date],
+    ["Expiration", trade.expiration_date],
+    ["Entry value", fmtUSD(trade.entry_value)],
+    ["Buy price", fmtUSD(trade.buy_price)],
+    ["Fees", fmtUSD(trade.fees)],
+    ["Roll credit", fmtUSD(trade.rolls_credit)],
+    ["Total P/L", fmtPL(trade.total_pl)],
+    ["ROI", fmtPct(trade.roi)],
+    ["Buying power", fmtUSD(trade.buying_power)],
+    ["Last trade date", trade.last_trade_date || "none"],
+    ["Close date", trade.close_date || "none"],
+  ];
+
   return (
-    <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
-      <TableCell className="py-2 pr-1 pl-5">{trade.origin}</TableCell>
-      <TableCell className="px-1 py-2">{trade.open_date}</TableCell>
-      <TableCell className="px-1 py-2">{trade.ticker}</TableCell>
-      <TableCell className="px-1 py-2">{trade.strategy}</TableCell>
-      <TableCell className="px-1 py-2">{trade.option_type}</TableCell>
-      <TableCell className="px-1 py-2 capitalize">{trade.direction}</TableCell>
-      <TableCell className="px-1 py-2">{trade.expiration_date}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.buying_power)}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.buy_price)}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.fees)}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.rolls_credit)}</TableCell>
-      <TableCell className="px-1 py-2">{trade.last_trade_date}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.strike)}</TableCell>
-      <TableCell className="px-1 py-2">{fmtUSD(trade.entry_price)}</TableCell>
-      <TableCell className="px-1 py-2">{trade.contracts}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.entry_value)}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{trade.remaining_dte}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.current_price)}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.pl_open)}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtPct(trade.pct_pl)}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.total_pl)}</TableCell>
-      <TableCell className="cell-computed px-1 py-2">{fmtPct(trade.roi)}</TableCell>
-      <TableCell className="py-2 pr-5 pl-1 text-center">
-        <Button type="button" variant="outline" size="xs" onClick={() => onEdit(trade.clientKey)}>
-          Edit
-        </Button>
-      </TableCell>
-    </TableRow>
+    <>
+      <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
+        <TableCell className="py-2 pr-1 pl-5">
+          <button
+            type="button"
+            className="position-toggle"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+            <span className="font-semibold text-[var(--color-gold)]">{contract}</span>
+            <span className="text-[var(--color-text-dim)]">{shortDate(trade.expiration_date)}</span>
+          </button>
+        </TableCell>
+        <TableCell className="px-1 py-2">{trade.origin}</TableCell>
+        <TableCell className="cell-computed px-1 py-2">
+          {!isOpen ? (
+            <span className="status-badge">{trade.status}</span>
+          ) : trade.remaining_dte < 0 ? (
+            <span className="status-badge status-badge-warning">past expiry</span>
+          ) : (
+            trade.remaining_dte
+          )}
+        </TableCell>
+        <TableCell className="px-1 py-2">{quantity}</TableCell>
+        <TableCell className="px-1 py-2">{fmtUSD(trade.entry_price)}</TableCell>
+        <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.current_price)}</TableCell>
+        <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.pl_open)}`}>
+          {fmtPL(trade.pl_open)}
+        </TableCell>
+        <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.pct_pl)}`}>
+          {fmtPct(trade.pct_pl)}
+        </TableCell>
+        <TableCell className="py-2 pr-5 pl-1 text-center">
+          <Button type="button" variant="outline" size="xs" onClick={() => onEdit(trade.clientKey)}>
+            Edit
+          </Button>
+        </TableCell>
+      </TableRow>
+      {expanded && (
+        <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
+          <TableCell colSpan={OPTION_COLUMN_COUNT} className="px-5 py-3">
+            <dl className="trade-details">
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </TableCell>
+        </TableRow>
+      )}
+    </>
   );
 }

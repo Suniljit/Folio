@@ -14,8 +14,9 @@ describe("fmtUSD", () => {
     expect(fmtUSD(-42.1)).toBe("-$42.10");
   });
 
-  it("treats non-finite values as zero", () => {
-    expect(fmtUSD(NaN)).toBe("$0.00");
+  it("shows n/a, not $0, when there is no usable value", () => {
+    expect(fmtUSD(NaN)).toBe("n/a");
+    expect(fmtUSD(null)).toBe("n/a");
   });
 });
 

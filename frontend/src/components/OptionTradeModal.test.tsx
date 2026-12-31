@@ -5,23 +5,15 @@ import { ValidationError } from "../api";
 import { OptionTradeModal } from "./OptionTradeModal";
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByPlaceholderText("e.g. Sunil"), "Sunil");
-  await user.type(screen.getByPlaceholderText("AAPL"), "nvda");
-  await user.type(screen.getByPlaceholderText("e.g. CSP"), "CSP");
-  await user.type(screen.getByPlaceholderText("0"), "100");
-  await user.selectOptions(screen.getAllByRole("combobox")[0], "put");
-  await user.selectOptions(screen.getAllByRole("combobox")[1], "short");
-  const priceInputs = screen.getAllByPlaceholderText("0.00");
-  await user.type(priceInputs[0], "195");
-  await user.type(priceInputs[1], "6.25");
-  await user.type(priceInputs[2], "6.25");
-  await user.type(priceInputs[3], "10000");
-  await user.type(priceInputs[4], "1");
-  await user.type(priceInputs[5], "2");
-
-  const dateInputs = document.body.querySelectorAll('input[type="date"]');
-  fireEvent.change(dateInputs[0], { target: { value: "2026-06-23" } });
-  fireEvent.change(dateInputs[1], { target: { value: "2026-07-31" } });
+  await user.type(screen.getByLabelText("Ticker"), "nvda");
+  await user.type(screen.getByLabelText("Strike"), "195");
+  await user.type(screen.getByLabelText("Entry Price"), "6.25");
+  await user.type(screen.getByLabelText("Buy Price (Debit)"), "6.25");
+  await user.type(screen.getByLabelText("Buying Power"), "10000");
+  await user.type(screen.getByLabelText("Fees"), "1");
+  await user.type(screen.getByLabelText("Roll Credit (negative if paid)"), "-2");
+  fireEvent.change(screen.getByLabelText("Open Date"), { target: { value: "2026-06-23" } });
+  fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2026-07-31" } });
 }
 
 describe("OptionTradeModal", () => {
@@ -32,12 +24,16 @@ describe("OptionTradeModal", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    it("renders an empty form when open", () => {
+    it("pre-fills a cash-secured put", () => {
       render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={vi.fn()} />);
 
       expect(screen.getByRole("dialog", { name: /add trade/i })).toBeInTheDocument();
-      expect(screen.getByPlaceholderText("e.g. Sunil")).toHaveValue("");
-      expect(screen.getByPlaceholderText("AAPL")).toHaveValue("");
+      expect(screen.getByLabelText("Ticker")).toHaveValue("");
+      expect(screen.getByLabelText("Origin")).toHaveValue("Sunil");
+      expect(screen.getByLabelText("Strategy")).toHaveValue("CSP");
+      expect(screen.getByLabelText("Option Type")).toHaveValue("put");
+      expect(screen.getByLabelText("Direction")).toHaveValue("short");
+      expect(screen.getByLabelText("Status")).toHaveValue("open");
       expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
 
@@ -48,13 +44,22 @@ describe("OptionTradeModal", () => {
 
       await user.click(screen.getByRole("button", { name: "Add Trade" }));
 
-      expect(screen.getByText("Origin is required.")).toBeInTheDocument();
-      expect(screen.getByText("Strategy is required.")).toBeInTheDocument();
       expect(screen.getByText("Ticker must be 1-5 uppercase letters.")).toBeInTheDocument();
-      expect(screen.getByText("Option type is required.")).toBeInTheDocument();
-      expect(screen.getByText("Direction is required.")).toBeInTheDocument();
-      expect(screen.getByText("Open date is required.")).toBeInTheDocument();
+      expect(screen.getByText("Strike must be greater than 0.")).toBeInTheDocument();
       expect(screen.getByText("Expiration date is required.")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("requires a close price once a trade is marked closed", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      await fillRequiredFields(user);
+      await user.selectOptions(screen.getByLabelText("Status"), "closed");
+      await user.click(screen.getByRole("button", { name: "Add Trade" }));
+
+      expect(screen.getByText("Close price is required.")).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -64,9 +69,8 @@ describe("OptionTradeModal", () => {
       render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={onSubmit} />);
 
       await fillRequiredFields(user);
-      const dateInputs = document.body.querySelectorAll('input[type="date"]');
-      fireEvent.change(dateInputs[0], { target: { value: "2026-07-31" } });
-      fireEvent.change(dateInputs[1], { target: { value: "2026-06-23" } });
+      fireEvent.change(screen.getByLabelText("Open Date"), { target: { value: "2026-07-31" } });
+      fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2026-06-23" } });
 
       await user.click(screen.getByRole("button", { name: "Add Trade" }));
 
@@ -113,8 +117,11 @@ describe("OptionTradeModal", () => {
         buy_price: 6.25,
         buying_power: 10000,
         fees: 1,
-        rolls_credit: 2,
-        contracts: 100,
+        rolls_credit: -2,
+        contracts: 1,
+        status: "open",
+        close_date: "",
+        close_price: null,
       });
     });
 
@@ -161,6 +168,9 @@ describe("OptionTradeModal", () => {
       strike: 195,
       entry_price: 6.25,
       contracts: 100,
+      status: "open" as const,
+      close_date: "",
+      close_price: null,
     };
 
     it("pre-fills the form with initial values", () => {
@@ -176,8 +186,8 @@ describe("OptionTradeModal", () => {
       );
 
       expect(screen.getByRole("dialog", { name: /edit trade/i })).toBeInTheDocument();
-      expect(screen.getByPlaceholderText("e.g. Sunil")).toHaveValue("Sunil");
-      expect(screen.getByPlaceholderText("AAPL")).toHaveValue("NVDA");
+      expect(screen.getByLabelText("Origin")).toHaveValue("Sunil");
+      expect(screen.getByLabelText("Ticker")).toHaveValue("NVDA");
     });
 
     it("submits updated fields", async () => {

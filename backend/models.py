@@ -33,3 +33,6 @@ class OptionTrade(SQLModel, table=True):
     strike: float = Field(default=0.0)
     entry_price: float = Field(default=0.0)
     contracts: float = Field(default=0.0)
+    status: str = Field(default="open")
+    close_date: str = Field(default="")
+    close_price: Optional[float] = Field(default=None)

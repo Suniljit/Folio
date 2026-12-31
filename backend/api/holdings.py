@@ -10,10 +10,10 @@ from backend.schemas import HoldingIn, HoldingOut, HoldingsResponse, Totals
 router = APIRouter(prefix="/api/holdings", tags=["holdings"])
 
 _PRICE_CACHE_TTL = 30
-_price_cache: dict[tuple[str, ...], tuple[float, dict[str, float]]] = {}
+_price_cache: dict[tuple[str, ...], tuple[float, dict[str, float | None]]] = {}
 
 
-def _cached_prices(tickers: list[str]) -> dict[str, float]:
+def _cached_prices(tickers: list[str]) -> dict[str, float | None]:
     key = tuple(sorted(tickers))
     now = time.monotonic()
     cached = _price_cache.get(key)
@@ -24,11 +24,11 @@ def _cached_prices(tickers: list[str]) -> dict[str, float]:
     return prices
 
 
-def _to_out(h: Holding, current_price: float) -> HoldingOut:
+def _to_out(h: Holding, current_price: float | None) -> HoldingOut:
     assert h.id is not None
     total_cost = h.avg_price * h.shares_owned + h.fees
-    market_value = h.shares_owned * current_price
-    unrealized_pl = market_value - total_cost
+    market_value = None if current_price is None else h.shares_owned * current_price
+    unrealized_pl = None if market_value is None else market_value - total_cost
     return HoldingOut(
         id=h.id,
         company_name=h.company_name,
@@ -47,16 +47,19 @@ def _build_response(holdings: list[Holding]) -> HoldingsResponse:
     tickers = list({h.ticker.upper() for h in holdings})
     prices = _cached_prices(tickers)
 
-    rows = [_to_out(h, prices.get(h.ticker.upper(), 0.0)) for h in holdings]
-    total_market_value = sum(r.market_value for r in rows)
-    total_cost_sum = sum(r.total_cost for r in rows)
+    rows = [_to_out(h, prices.get(h.ticker.upper())) for h in holdings]
+    priced = [r for r in rows if r.market_value is not None]
+    market_value = sum(r.market_value or 0.0 for r in priced)
+    unrealized_pl = sum(r.unrealized_pl or 0.0 for r in priced)
+    nothing_priced = bool(rows) and not priced
 
     return HoldingsResponse(
         holdings=rows,
         totals=Totals(
-            market_value=total_market_value,
-            total_cost=total_cost_sum,
-            unrealized_pl=total_market_value - total_cost_sum,
+            market_value=None if nothing_priced else market_value,
+            total_cost=sum(r.total_cost for r in rows),
+            unrealized_pl=None if nothing_priced else unrealized_pl,
+            unpriced_count=len(rows) - len(priced),
         ),
     )
 
@@ -81,7 +84,7 @@ def create_holding_endpoint(payload: HoldingIn) -> HoldingOut:
     row = create_holding(_to_model(payload))
     _price_cache.clear()
     prices = _cached_prices([row.ticker.upper()])
-    return _to_out(row, prices.get(row.ticker.upper(), 0.0))
+    return _to_out(row, prices.get(row.ticker.upper()))
 
 
 @router.put("/{holding_id}", response_model=HoldingOut)
@@ -91,7 +94,7 @@ def update_holding_endpoint(holding_id: int, payload: HoldingIn) -> HoldingOut:
         raise HTTPException(status_code=404, detail="Holding not found")
     _price_cache.clear()
     prices = _cached_prices([row.ticker.upper()])
-    return _to_out(row, prices.get(row.ticker.upper(), 0.0))
+    return _to_out(row, prices.get(row.ticker.upper()))
 
 
 @router.delete("/{holding_id}", status_code=204)

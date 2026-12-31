@@ -44,15 +44,27 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
     except ValueError:
         remaining_dte = 0
 
-    current_price = await _cached_option_price(t.ticker, t.expiration_date, t.strike, t.option_type)
-    current_price = current_price if current_price is not None else 0.0
-    if t.direction == "short":
-        pl_open = (t.entry_price - current_price) * 100 * t.contracts
+    # Only open trades are priced live. An expired or assigned option has no value
+    # left; a closed one is worth what it was closed at.
+    current_price: float | None
+    if t.status == "open":
+        current_price = await _cached_option_price(
+            t.ticker, t.expiration_date, t.strike, t.option_type
+        )
+    elif t.status == "closed":
+        current_price = t.close_price
     else:
-        pl_open = (current_price - t.entry_price) * 100 * t.contracts
-    pct_pl = pl_open / entry_value if entry_value != 0 else 0.0
-    total_pl = pl_open + t.rolls_credit - t.fees
-    roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
+        current_price = 0.0
+
+    pl_open = pct_pl = total_pl = roi = None
+    if current_price is not None:
+        if t.direction == "short":
+            pl_open = (t.entry_price - current_price) * 100 * t.contracts
+        else:
+            pl_open = (current_price - t.entry_price) * 100 * t.contracts
+        pct_pl = pl_open / entry_value if entry_value != 0 else 0.0
+        total_pl = pl_open + t.rolls_credit - t.fees
+        roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
 
     return OptionTradeOut(
         id=t.id,
@@ -71,6 +83,9 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
         strike=t.strike,
         entry_price=t.entry_price,
         contracts=t.contracts,
+        status=t.status,
+        close_date=t.close_date,
+        close_price=t.close_price,
         entry_value=entry_value,
         remaining_dte=remaining_dte,
         current_price=current_price,
@@ -104,6 +119,9 @@ def _to_model(payload: OptionTradeIn) -> OptionTrade:
         strike=payload.strike,
         entry_price=payload.entry_price,
         contracts=payload.contracts,
+        status=payload.status,
+        close_date=payload.close_date,
+        close_price=payload.close_price,
     )
 
 
