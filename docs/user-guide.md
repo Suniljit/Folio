@@ -61,6 +61,18 @@ Three stat cards appear above the table:
 
 ---
 
+## Capital and exposure by ticker
+
+The Income tab lists each ticker you hold or have an open option trade on:
+
+- **Shares value:** what your shares are worth now.
+- **Puts if assigned:** strike x 100 x contracts for your open short puts.
+- **Buying power:** the buying power entered on your open trades.
+- **Exposure:** shares value plus puts if assigned. Calls and long options are not included.
+- **Share:** that ticker's part of your total exposure.
+
+A ticker with no share price shows `n/a` and is left out of the total exposure.
+
 ## Price refresh
 
 Prices update automatically every **30 seconds**. A small toast notification appears bottom-right of the dashboard on each save, and also whenever an auto-refresh discards unsaved edits (see below).
