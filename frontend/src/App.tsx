@@ -15,6 +15,7 @@ import {
 import { DashboardView } from "./components/DashboardView";
 import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
+import { IncomeView } from "./components/IncomeView";
 import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable } from "./components/OptionTradesTable";
 import { PageHeader } from "./components/PageHeader";
@@ -223,6 +224,11 @@ export default function App() {
               }}
               onAddOpen={() => setModal({ mode: "add", kind: "holding" })}
             />
+          </div>
+        ) : tab === "income" ? (
+          <div className="dashboard-body dashboard-body-with-dock">
+            <PageHeader />
+            <IncomeView />
           </div>
         ) : (
           <div className="dashboard-body dashboard-body-with-dock">
