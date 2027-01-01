@@ -7,7 +7,7 @@ import { OptionTradeModal } from "./OptionTradeModal";
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Ticker"), "nvda");
   await user.type(screen.getByLabelText("Strike"), "195");
-  await user.type(screen.getByLabelText("Entry Price"), "6.25");
+  await user.type(screen.getByLabelText("Premium per share"), "6.25");
   await user.type(screen.getByLabelText("Buy Price (first premium, $)"), "6.25");
   await user.type(screen.getByLabelText("Buying Power"), "10000");
   await user.type(screen.getByLabelText("Fees"), "1");
@@ -31,8 +31,10 @@ describe("OptionTradeModal", () => {
       expect(screen.getByLabelText("Ticker")).toHaveValue("");
       expect(screen.getByLabelText("Origin")).toHaveValue("Sunil");
       expect(screen.getByLabelText("Strategy")).toHaveValue("CSP");
-      expect(screen.getByLabelText("Option Type")).toHaveValue("put");
-      expect(screen.getByLabelText("Direction")).toHaveValue("short");
+      expect(screen.getByRole("button", { name: "Sell put" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       expect(screen.getByLabelText("Status")).toHaveValue("open");
       expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
@@ -60,6 +62,36 @@ describe("OptionTradeModal", () => {
       await user.click(screen.getByRole("button", { name: "Add Trade" }));
 
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ buy_price: 625 }));
+    });
+
+    it("previews the trade and fills buying power from the strike", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      await user.type(screen.getByLabelText("Ticker"), "nvda");
+      await user.type(screen.getByLabelText("Strike"), "160");
+      await user.type(screen.getByLabelText("Premium per share"), "3.40");
+      fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2099-07-31" } });
+
+      expect(screen.getByText("$340.00")).toBeInTheDocument();
+      expect(screen.getByText("$16,000.00")).toBeInTheDocument();
+      expect(screen.getByText("$156.60")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Add Trade" }));
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ buying_power: 16000, buy_price: 340 }),
+      );
+    });
+
+    it("sets direction and strategy from the trade type", async () => {
+      const user = userEvent.setup();
+      render(<OptionTradeModal open mode="add" onClose={vi.fn()} onSubmit={vi.fn()} />);
+
+      await user.click(screen.getByRole("button", { name: "Buy call" }));
+
+      expect(screen.getByLabelText("Strategy")).toHaveValue("Long Call");
     });
 
     it("requires a close price once a trade is marked closed", async () => {

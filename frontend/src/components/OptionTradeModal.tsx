@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { fmtUSD } from "../format";
 import { localToday } from "../lib/utils";
 import type { OptionTradeFields, TradeStatus } from "../types";
 
@@ -29,6 +30,48 @@ const emptyForm = {
 const ORIGINS = ["Sunil", "Adam", "Bang"];
 const STRATEGIES = ["CSP", "Covered Call", "Long Put", "Long Call"];
 const OTHER = "__other__";
+
+const TYPES = [
+  { label: "Sell put", direction: "short", option_type: "put", strategy: "CSP" },
+  { label: "Sell call", direction: "short", option_type: "call", strategy: "Covered Call" },
+  { label: "Buy put", direction: "long", option_type: "put", strategy: "Long Put" },
+  { label: "Buy call", direction: "long", option_type: "call", strategy: "Long Call" },
+];
+
+// Fields under "More details"; an error in one of them opens that section.
+const MORE_FIELDS = [
+  "open_date",
+  "origin",
+  "strategy",
+  "buying_power",
+  "buy_price",
+  "last_trade_date",
+  "rolls_credit",
+  "status",
+  "close_date",
+  "close_price",
+];
+
+// A short option ties up the shares it may have to buy or deliver; a long one, its cost.
+function usualBuyingPower(form: typeof emptyForm): number {
+  const price = form.direction === "long" ? form.entry_price : form.strike;
+  return Math.round(Number(price) * Number(form.contracts) * 10000) / 100;
+}
+
+// What the trade being typed would mean, before it is saved.
+function preview(form: typeof emptyForm) {
+  const strike = Number(form.strike);
+  const premium = Number(form.entry_price);
+  const contracts = Number(form.contracts);
+  if (!(strike > 0 && premium > 0 && contracts > 0)) return null;
+  const cash = premium * 100 * contracts;
+  const cushion = (cash - Number(form.fees)) / (100 * contracts);
+  return {
+    cash,
+    secured: Number(form.buying_power) || usualBuyingPower(form),
+    breakeven: form.option_type === "put" ? strike - cushion : strike + cushion,
+  };
+}
 
 // Most trades are cash-secured puts, so a new one starts there.
 function newTradeForm(): typeof emptyForm {
@@ -102,7 +145,7 @@ function validate(form: typeof emptyForm): Record<string, string> {
   const strikeError = positiveNumberError(form.strike, "Strike");
   if (strikeError) errors.strike = strikeError;
 
-  const entryPriceError = positiveNumberError(form.entry_price, "Entry price");
+  const entryPriceError = positiveNumberError(form.entry_price, "Premium");
   if (entryPriceError) errors.entry_price = entryPriceError;
 
   const contracts = Number(form.contracts);
@@ -112,10 +155,12 @@ function validate(form: typeof emptyForm): Record<string, string> {
     errors.contracts = "Contracts must be a whole number.";
   }
 
-  const buyingPowerError = positiveNumberError(form.buying_power, "Buying power");
-  if (buyingPowerError) errors.buying_power = buyingPowerError;
+  // These two are worked out in handleSubmit when left blank.
+  if (form.buying_power.trim() !== "") {
+    const buyingPowerError = positiveNumberError(form.buying_power, "Buying power");
+    if (buyingPowerError) errors.buying_power = buyingPowerError;
+  }
 
-  // Left blank, it is taken from the entry price (see handleSubmit).
   if (form.buy_price.trim() !== "") {
     const buyPriceError = positiveNumberError(form.buy_price, "Buy price");
     if (buyPriceError) errors.buy_price = buyPriceError;
@@ -161,6 +206,7 @@ export function OptionTradeModal({
   const [customFields, setCustomFields] = useState({ origin: false, strategy: false });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -175,6 +221,7 @@ export function OptionTradeModal({
     });
     setFieldErrors({});
     setSubmitting(false);
+    setMoreOpen(mode === "edit");
     setConfirmingDelete(false);
     setDeleting(false);
     setDeleteError("");
@@ -211,7 +258,8 @@ export function OptionTradeModal({
         option_type: form.option_type,
         direction: form.direction,
         expiration_date: form.expiration_date,
-        buying_power: Number(form.buying_power),
+        buying_power:
+          form.buying_power.trim() === "" ? usualBuyingPower(form) : Number(form.buying_power),
         buy_price:
           form.buy_price.trim() === ""
             ? Math.round(Number(form.entry_price) * Number(form.contracts) * 10000) / 100
@@ -251,6 +299,7 @@ export function OptionTradeModal({
     }
   };
 
+  const summary = preview(form);
   const title = mode === "edit" ? "Edit Trade" : "Add Trade";
   const submitLabel = mode === "edit" ? "Save" : "Add Trade";
   const inputClass = (field: string) =>
@@ -421,83 +470,99 @@ export function OptionTradeModal({
             </DialogHeader>
 
             <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
-              <fieldset className="modal-group">
-                <legend>Trade</legend>
-                <div className="modal-field-row">
-                  {textField("ticker", "Ticker", {
-                    autoFocus: true,
-                    placeholder: "AAPL",
-                    className: `${inputClass("ticker")} modal-input-ticker`,
-                    onChange: (e) => setField("ticker", e.target.value.toUpperCase()),
-                  })}
-                  {choiceField("origin", "Origin", ORIGINS)}
-                </div>
-                <div className="modal-field-row">
-                  {choiceField("strategy", "Strategy", STRATEGIES)}
-                  {selectField("option_type", "Option Type", [
-                    ["put", "Put"],
-                    ["call", "Call"],
-                  ])}
-                </div>
-                <div className="modal-field-row">
-                  {selectField("direction", "Direction", [
-                    ["short", "Short (Sell)"],
-                    ["long", "Long (Buy)"],
-                  ])}
-                  {numberField("contracts", "Contracts", "0")}
-                </div>
-              </fieldset>
+              <div className="flex gap-1.5" role="group" aria-label="Trade type">
+                {TYPES.map((type) => {
+                  const active =
+                    form.direction === type.direction && form.option_type === type.option_type;
+                  return (
+                    <button
+                      key={type.label}
+                      type="button"
+                      className={`trade-filter flex-1 whitespace-nowrap ${active ? "active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          direction: type.direction,
+                          option_type: type.option_type,
+                          // Follow the type unless a strategy of your own is typed in.
+                          strategy: customFields.strategy ? f.strategy : type.strategy,
+                        }))
+                      }
+                    >
+                      {type.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="modal-field-row">
+                {textField("ticker", "Ticker", {
+                  autoFocus: true,
+                  placeholder: "AAPL",
+                  className: `${inputClass("ticker")} modal-input-ticker`,
+                  onChange: (e) => setField("ticker", e.target.value.toUpperCase()),
+                })}
+                {numberField("contracts", "Contracts", "0")}
+              </div>
+              <div className="modal-field-row">
+                {numberField("strike", "Strike")}
+                {textField("expiration_date", "Expiration", { type: "date" })}
+              </div>
+              <div className="modal-field-row">
+                {numberField("entry_price", "Premium per share")}
+                {numberField("fees", "Fees")}
+              </div>
 
-              <fieldset className="modal-group">
-                <legend>Contract</legend>
-                <div className="modal-field-row">
-                  {numberField("strike", "Strike")}
-                  {textField("expiration_date", "Expiration", { type: "date" })}
-                </div>
-                <div className="modal-field-row">
-                  {textField("open_date", "Open Date", { type: "date" })}
-                  {textField("last_trade_date", "Last Trade Date", { type: "date" })}
-                </div>
-              </fieldset>
+              {summary && (
+                <p className="form-preview">
+                  {form.direction === "long" ? "You pay " : "You collect "}
+                  <b>{fmtUSD(summary.cash)}</b> · secures <b>{fmtUSD(summary.secured)}</b> ·
+                  breakeven <b>{fmtUSD(summary.breakeven)}</b>
+                </p>
+              )}
 
-              <fieldset className="modal-group">
-                <legend>Money</legend>
-                <div className="modal-field-row">
-                  {numberField("entry_price", "Entry Price")}
-                  {numberField("buy_price", "Buy Price (first premium, $)", "from entry price")}
-                </div>
-                <div className="modal-field-row">
-                  {numberField("buying_power", "Buying Power")}
-                  {numberField("fees", "Fees")}
-                </div>
-                <div className="modal-field-row">
-                  {numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
-                </div>
-              </fieldset>
-
-              <fieldset className="modal-group">
-                <legend>Status</legend>
-                <div className="modal-field-row">
-                  {selectField(
-                    "status",
-                    "Status",
-                    [
-                      ["open", "Open"],
-                      ["closed", "Closed"],
-                      ["expired", "Expired"],
-                      ["assigned", "Assigned"],
-                    ],
-                    setStatus,
-                  )}
-                  {form.status !== "open" &&
-                    textField("close_date", "Close Date", { type: "date" })}
-                </div>
-                {form.status === "closed" && (
+              <details
+                className="modal-more"
+                open={moreOpen || MORE_FIELDS.some((field) => fieldErrors[field])}
+                onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+              >
+                <summary>More details</summary>
+                <div className="modal-fields pt-3">
                   <div className="modal-field-row">
-                    {numberField("close_price", "Close Price (per share)")}
+                    {textField("open_date", "Open Date", { type: "date" })}
+                    {choiceField("origin", "Origin", ORIGINS)}
                   </div>
-                )}
-              </fieldset>
+                  <div className="modal-field-row">
+                    {choiceField("strategy", "Strategy", STRATEGIES)}
+                    {numberField("buying_power", "Buying Power", "from strike")}
+                  </div>
+                  <div className="modal-field-row">
+                    {numberField("buy_price", "Buy Price (first premium, $)", "from premium")}
+                    {textField("last_trade_date", "Last Trade Date", { type: "date" })}
+                  </div>
+                  <div className="modal-field-row">
+                    {numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
+                    {selectField(
+                      "status",
+                      "Status",
+                      [
+                        ["open", "Open"],
+                        ["closed", "Closed"],
+                        ["expired", "Expired"],
+                        ["assigned", "Assigned"],
+                      ],
+                      setStatus,
+                    )}
+                  </div>
+                  {form.status !== "open" && (
+                    <div className="modal-field-row">
+                      {textField("close_date", "Close Date", { type: "date" })}
+                      {form.status === "closed" &&
+                        numberField("close_price", "Close Price (per share)")}
+                    </div>
+                  )}
+                </div>
+              </details>
 
               {fieldErrors._global && <div className="modal-error">{fieldErrors._global}</div>}
             </div>

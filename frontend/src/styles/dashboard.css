@@ -464,3 +464,17 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.form-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-selected);
+  font-size: 13px;
+}
+
+.modal-more summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--color-muted);
+}

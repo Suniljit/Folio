@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
-import { fmtUSD } from "../format";
+import { fmtPL, fmtUSD, plClass } from "../format";
 import { localToday } from "../lib/utils";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -115,6 +115,15 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
   const title = `Roll ${trade.ticker} ${trade.strike} ${trade.option_type === "call" ? "C" : "P"}`;
   const shares = trade.contracts * 100;
 
+  // The cash this roll brings in, or costs, once both legs and fees are counted.
+  const old = assigned ? form.share_sale_price : form.buyback_price;
+  const net =
+    old.trim() !== "" && Number(form.new_premium) > 0
+      ? (Number(form.new_premium) + (assigned ? Number(old) - trade.strike : -Number(old))) *
+          shares -
+        Number(form.fees)
+      : null;
+
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent
@@ -140,7 +149,7 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
           <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
             {/* Only a put leaves you buying shares. */}
             {trade.option_type === "put" && (
-              <div className="trade-filters" role="group" aria-label="Assignment">
+              <div className="flex gap-1.5" role="group" aria-label="Assignment">
                 {[false, true].map((value) => (
                   <button
                     key={String(value)}
@@ -184,6 +193,12 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
                 {field("fees", "Fees for this roll")}
               </div>
             </fieldset>
+
+            {net !== null && (
+              <p className="form-preview">
+                Net credit <b className={plClass(net)}>{fmtPL(net)}</b>
+              </p>
+            )}
 
             {(fieldErrors._global || fieldErrors.assigned) && (
               <div className="modal-error">{fieldErrors._global || fieldErrors.assigned}</div>
