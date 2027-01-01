@@ -13,7 +13,6 @@ import {
   updateOptionTrade,
 } from "./api";
 import { CloseTradeDialog } from "./components/CloseTradeDialog";
-import { DashboardView } from "./components/DashboardView";
 import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
 import { IncomeView } from "./components/IncomeView";
@@ -22,6 +21,7 @@ import { OptionTradesTable, type TradesView } from "./components/OptionTradesTab
 import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
 import { StatCards } from "./components/StatCards";
+import { TodayView } from "./components/TodayView";
 import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
 import { contractName, tradeFields } from "./trades";
@@ -286,7 +286,18 @@ export default function App() {
           </div>
         ) : tab === "dashboard" ? (
           <div className="dashboard-body">
-            <DashboardView totals={totals} holdings={holdings} optionTrades={optionTrades} />
+            <TodayView
+              totals={totals}
+              holdings={holdings}
+              optionTrades={optionTrades}
+              onOpenTrade={(clientKey) => {
+                setTradesView({ filter: "open", selected: clientKey });
+                setTab("trades");
+              }}
+              onClose={setClosingKey}
+              onRoll={setRollingKey}
+              onExpire={(clientKey) => handleFinish(clientKey, "expired")}
+            />
           </div>
         ) : tab === "holdings" ? (
           <div className="dashboard-body">

@@ -344,28 +344,12 @@
 }
 
 .dashboard-section-label {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--color-text-dim);
   letter-spacing: 0.03em;
   text-transform: uppercase;
-}
-
-.options-pl {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.warning-card-label {
-  font-size: 12px;
-  color: var(--color-warning);
-}
-
-.warning-card-value {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--color-heading);
-  line-height: 1.35;
 }
 
 .trade-flags {
@@ -488,4 +472,28 @@
 .type-buttons .trade-filter {
   padding-inline: 0;
   white-space: nowrap;
+}
+
+.action-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.action-list li {
+  display: grid;
+  grid-template-columns: 170px 250px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--row-separator);
+}
+
+.action-list li:last-child {
+  border-bottom: none;
+}
+
+.action-list .trade-flags {
+  margin-top: 0;
 }

@@ -7,7 +7,7 @@ import { nyseOpen, useClockTick, zoneDate, zoneTime } from "../hooks/useClock";
 export type Tab = "dashboard" | "holdings" | "trades" | "income" | "settings";
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
+  { id: "dashboard", label: "Today" },
   { id: "trades", label: "Options" },
   { id: "holdings", label: "Stocks" },
   { id: "income", label: "Income" },
