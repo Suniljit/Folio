@@ -1,3 +1,4 @@
+import asyncio
 import time
 from datetime import date
 
@@ -13,8 +14,10 @@ from backend.db import (
     undo_option_roll,
     update_option_trade,
 )
-from backend.ibkr_client import ensure_connected, fetch_option_mark
+from backend.flags import extrinsic_value, market_today, needs_action
+from backend.ibkr_client import OptionQuote, ensure_connected, fetch_option_quote
 from backend.models import OptionRoll, OptionTrade
+from backend.prices import fetch_prices
 from backend.rolls import roll_net
 from backend.schemas import (
     OptionRollIn,
@@ -28,27 +31,32 @@ router = APIRouter(prefix="/api/options-trades", tags=["options-trades"])
 
 _PRICE_CACHE_TTL = 30
 _CONNECTION_FAILURE_TTL = 5
-_price_cache: dict[tuple, tuple[float, float | None]] = {}
+_price_cache: dict[tuple, tuple[float, OptionQuote]] = {}
 
 
-async def _cached_option_price(
+async def _cached_option_quote(
     ticker: str, expiration_date: str, strike: float, option_type: str
-) -> float | None:
+) -> OptionQuote:
     key = (ticker, expiration_date, strike, option_type)
     now = time.monotonic()
     cached = _price_cache.get(key)
     if cached is not None:
-        ttl = _PRICE_CACHE_TTL if cached[1] is not None else _CONNECTION_FAILURE_TTL
+        ttl = _PRICE_CACHE_TTL if cached[1].price is not None else _CONNECTION_FAILURE_TTL
         if now - cached[0] < ttl:
             return cached[1]
-    price = await fetch_option_mark(ticker, expiration_date, strike, option_type)
-    _price_cache[key] = (now, price)
-    return price
+    quote = await fetch_option_quote(ticker, expiration_date, strike, option_type)
+    quote = quote or OptionQuote(price=None)
+    if quote.underlying_price is None:
+        # Without TWS the stock price still drives the past-strike flag.
+        prices = await asyncio.to_thread(fetch_prices, [ticker])
+        quote.underlying_price = prices[ticker]
+    _price_cache[key] = (now, quote)
+    return quote
 
 
 async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
     assert t.id is not None
-    today = date.today()
+    today = market_today()
     entry_value = t.contracts * t.entry_price * 100
     try:
         remaining_dte = (date.fromisoformat(t.expiration_date) - today).days
@@ -58,10 +66,10 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
     # Only open trades are priced live. An expired or assigned option has no value
     # left; a closed one is worth what it was closed at.
     current_price: float | None
+    quote = OptionQuote(price=None)
     if t.status == "open":
-        current_price = await _cached_option_price(
-            t.ticker, t.expiration_date, t.strike, t.option_type
-        )
+        quote = await _cached_option_quote(t.ticker, t.expiration_date, t.strike, t.option_type)
+        current_price = quote.price
     elif t.status == "closed":
         current_price = t.close_price
     else:
@@ -85,6 +93,20 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         first_premium = t.buy_price if t.direction == "short" else -t.buy_price
         total_pl = first_premium + total_rolls_credit + position - total_fees
         roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
+
+    extrinsic = None
+    flags: list[str] = []
+    if t.status == "open":
+        extrinsic = extrinsic_value(t.option_type, t.strike, quote.underlying_price, current_price)
+        flags = needs_action(
+            option_type=t.option_type,
+            direction=t.direction,
+            strike=t.strike,
+            remaining_dte=remaining_dte,
+            pct_pl=pct_pl,
+            underlying=quote.underlying_price,
+            extrinsic=extrinsic,
+        )
 
     return OptionTradeOut(
         id=t.id,
@@ -113,6 +135,11 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         pct_pl=pct_pl,
         total_pl=total_pl,
         roi=roi,
+        underlying_price=quote.underlying_price,
+        delta=quote.delta,
+        theta=quote.theta,
+        extrinsic_value=extrinsic,
+        flags=flags,
         rolls=[OptionRollOut(**r.model_dump(), net=roll_net(r)) for r in rolls],
         total_rolls_credit=total_rolls_credit,
         total_fees=total_fees,

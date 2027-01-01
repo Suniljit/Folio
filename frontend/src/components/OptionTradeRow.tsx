@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
+import { flagLabel } from "../flags";
 import { RollHistory } from "./RollHistory";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
 import type { OptionTrade } from "../types";
 
-export const OPTION_COLUMN_COUNT = 9;
+export const OPTION_COLUMN_COUNT = 10;
 
 interface OptionTradeRowProps {
   trade: OptionTrade;
@@ -26,10 +27,17 @@ export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTrad
   const contract = `${trade.ticker} ${trade.strike} ${trade.option_type === "call" ? "C" : "P"}`;
   const quantity = trade.direction === "short" ? -trade.contracts : trade.contracts;
 
+  // IBKR quotes theta per share; show what the whole position gains or loses per day.
+  const positionTheta = trade.theta === null ? null : trade.theta * 100 * quantity;
+
   const details: [string, string][] = [
     ["Strategy", trade.strategy],
     ["Direction", trade.direction === "short" ? "Short (sold)" : "Long (bought)"],
     ["Status", trade.status],
+    ["Stock price", fmtUSD(trade.underlying_price)],
+    ["Delta", trade.delta === null ? "n/a" : trade.delta.toFixed(2)],
+    ["Theta per day (position)", fmtPL(positionTheta)],
+    ["Extrinsic value (per share)", fmtUSD(trade.extrinsic_value)],
     ["Open date", trade.open_date],
     ["Expiration", trade.expiration_date],
     ["Entry value", fmtUSD(trade.entry_value)],
@@ -57,6 +65,15 @@ export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTrad
             <span className="font-semibold text-[var(--color-gold)]">{contract}</span>
             <span className="text-[var(--color-text-dim)]">{shortDate(trade.expiration_date)}</span>
           </button>
+          {trade.flags.length > 0 && (
+            <div className="trade-flags">
+              {trade.flags.map((flag) => (
+                <span key={flag} className="status-badge status-badge-warning">
+                  {flagLabel(flag, trade)}
+                </span>
+              ))}
+            </div>
+          )}
         </TableCell>
         <TableCell className="px-1 py-2">{trade.origin}</TableCell>
         <TableCell className="cell-computed px-1 py-2">
@@ -71,6 +88,9 @@ export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTrad
         <TableCell className="px-1 py-2">{quantity}</TableCell>
         <TableCell className="px-1 py-2">{fmtUSD(trade.entry_price)}</TableCell>
         <TableCell className="cell-computed px-1 py-2">{fmtUSD(trade.current_price)}</TableCell>
+        <TableCell className="cell-computed px-1 py-2">
+          {isOpen ? fmtUSD(trade.extrinsic_value) : ""}
+        </TableCell>
         <TableCell className={`cell-computed px-1 py-2 ${plClass(trade.total_pl)}`}>
           {fmtPL(trade.total_pl)}
         </TableCell>

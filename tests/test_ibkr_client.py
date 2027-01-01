@@ -8,7 +8,7 @@ from backend import ibkr_client
 
 
 def _ticker(bid=None, ask=None, last=None, close=None):
-    return SimpleNamespace(bid=bid, ask=ask, last=last, close=close)
+    return SimpleNamespace(bid=bid, ask=ask, last=last, close=close, modelGreeks=None)
 
 
 def test_resolve_price_prefers_bid_ask_midpoint():
@@ -27,22 +27,22 @@ def test_resolve_price_returns_none_when_nothing_valid():
     assert ibkr_client._resolve_price(_ticker()) is None
 
 
-def test_fetch_option_mark_returns_none_when_not_connected():
+def test_fetch_option_quote_returns_none_when_not_connected():
     with patch.object(ibkr_client, "ensure_connected", new=AsyncMock(return_value=False)):
-        result = asyncio.run(ibkr_client.fetch_option_mark("AAPL", "2026-01-16", 100.0, "call"))
+        result = asyncio.run(ibkr_client.fetch_option_quote("AAPL", "2026-01-16", 100.0, "call"))
     assert result is None
 
 
-def test_fetch_option_mark_returns_none_when_contract_not_qualified():
+def test_fetch_option_quote_returns_none_when_contract_not_qualified():
     with (
         patch.object(ibkr_client, "ensure_connected", new=AsyncMock(return_value=True)),
         patch.object(ibkr_client._ib, "qualifyContractsAsync", new=AsyncMock(return_value=[])),
     ):
-        result = asyncio.run(ibkr_client.fetch_option_mark("AAPL", "2026-01-16", 100.0, "call"))
+        result = asyncio.run(ibkr_client.fetch_option_quote("AAPL", "2026-01-16", 100.0, "call"))
     assert result is None
 
 
-def test_fetch_option_mark_returns_midpoint_for_qualified_contract():
+def test_fetch_option_quote_returns_midpoint_for_qualified_contract():
     with (
         patch.object(ibkr_client, "ensure_connected", new=AsyncMock(return_value=True)),
         patch.object(
@@ -54,5 +54,14 @@ def test_fetch_option_mark_returns_midpoint_for_qualified_contract():
             new=AsyncMock(return_value=[_ticker(bid=1.0, ask=1.5)]),
         ),
     ):
-        result = asyncio.run(ibkr_client.fetch_option_mark("AAPL", "2026-01-16", 100.0, "call"))
-    assert result == 1.25
+        result = asyncio.run(ibkr_client.fetch_option_quote("AAPL", "2026-01-16", 100.0, "call"))
+    assert result == ibkr_client.OptionQuote(price=1.25)
+
+
+def test_to_quote_reads_model_greeks():
+    ticker = _ticker(bid=1.0, ask=1.5)
+    ticker.modelGreeks = SimpleNamespace(delta=-0.3, theta=-2, undPrice=105.0)
+
+    quote = ibkr_client._to_quote(ticker)
+
+    assert quote == ibkr_client.OptionQuote(price=1.25, delta=-0.3, underlying_price=105.0)

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytest
 from sqlmodel import create_engine
 
@@ -25,3 +27,12 @@ def client(temp_engine):
     options_trades_api._price_cache.clear()
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def stock_price():
+    """No network: the option stock price fallback finds nothing unless a test says otherwise."""
+    with patch(
+        "backend.api.options_trades.fetch_prices", side_effect=lambda t: {t[0]: None}
+    ) as mock:
+        yield mock

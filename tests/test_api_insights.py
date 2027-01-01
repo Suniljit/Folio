@@ -11,7 +11,7 @@ def read_exposure(client, prices: dict, holdings: list[dict], trades: list[dict]
     with patch("backend.api.holdings.fetch_prices", side_effect=lambda t: prices):
         for h in holdings:
             assert client.post("/api/holdings", json=h).status_code == 201
-        with patch("backend.api.options_trades.fetch_option_mark", return_value=None):
+        with patch("backend.api.options_trades.fetch_option_quote", return_value=None):
             for t in trades:
                 assert client.post("/api/options-trades", json=t).status_code == 201
         return client.get("/api/insights/exposure").json()
