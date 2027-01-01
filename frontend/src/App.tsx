@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   createHolding,
+  createOptionRoll,
   createOptionTrade,
   deleteHolding,
   deleteOptionTrade,
   getHoldings,
   getOptionTrades,
+  undoOptionRoll,
   updateHolding,
   updateOptionTrade,
 } from "./api";
@@ -16,6 +18,7 @@ import { HoldingsTable } from "./components/HoldingsTable";
 import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable } from "./components/OptionTradesTable";
 import { PageHeader } from "./components/PageHeader";
+import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
 import { StatCards } from "./components/StatCards";
 import { TabDock, type Tab } from "./components/TabDock";
@@ -24,6 +27,7 @@ import type {
   Holding,
   HoldingsResponse,
   OptionTrade,
+  OptionRollFields,
   OptionTradeFields,
   OptionTradesResponse,
   Totals,
@@ -70,10 +74,13 @@ export default function App() {
   const [optionTrades, setOptionTrades] = useState<OptionTrade[]>([]);
   const [ibkrConnected, setIbkrConnected] = useState(true);
   const [modal, setModal] = useState<ModalState>(null);
+  const [rollingKey, setRollingKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("dashboard");
-  const modalOpenRef = useRef(modal !== null);
+  const anyModalOpen = modal !== null || rollingKey !== null;
+  const modalOpenRef = useRef(anyModalOpen);
 
-  modalOpenRef.current = modal !== null;
+  modalOpenRef.current = anyModalOpen;
+  const rollingTrade = optionTrades.find((t) => t.clientKey === rollingKey);
 
   const applyResponse = useCallback((response: HoldingsResponse) => {
     setHoldings(withClientKeys(response));
@@ -171,6 +178,32 @@ export default function App() {
     toast("Trade deleted!");
   };
 
+  const replaceTrade = (updated: Omit<OptionTrade, "clientKey">) => {
+    const clientKey = String(updated.id);
+    setOptionTrades((prev) =>
+      prev.map((row) => (row.clientKey === clientKey ? { ...updated, clientKey } : row)),
+    );
+  };
+
+  const handleRollSubmit = async (fields: OptionRollFields) => {
+    if (!rollingTrade || rollingTrade.id === null) return;
+    replaceTrade(await createOptionRoll(rollingTrade.id, fields));
+    setRollingKey(null);
+    toast("Roll recorded!");
+  };
+
+  const handleUndoRoll = async (clientKey: string) => {
+    const trade = optionTrades.find((t) => t.clientKey === clientKey);
+    const latest = trade?.rolls.at(-1);
+    if (!trade || trade.id === null || !latest) return;
+    try {
+      replaceTrade(await undoOptionRoll(trade.id, latest.id));
+      toast("Roll undone.");
+    } catch {
+      toast("Could not undo the roll.");
+    }
+  };
+
   return (
     <div className="page">
       <div className="dashboard">
@@ -207,6 +240,8 @@ export default function App() {
                 const trade = optionTrades.find((t) => t.clientKey === clientKey);
                 if (trade) setModal({ mode: "edit", kind: "trade", trade });
               }}
+              onRoll={setRollingKey}
+              onUndoRoll={handleUndoRoll}
               onAddOpen={() => setModal({ mode: "add", kind: "trade" })}
             />
           </div>
@@ -232,6 +267,11 @@ export default function App() {
         onClose={() => setModal(null)}
         onSubmit={modal?.mode === "edit" ? handleEditTradeSubmit : handleAddTradeSubmit}
         onDelete={modal?.mode === "edit" && modal.kind === "trade" ? handleDeleteTrade : undefined}
+      />
+      <RollModal
+        trade={rollingTrade}
+        onClose={() => setRollingKey(null)}
+        onSubmit={handleRollSubmit}
       />
       <Toaster position="bottom-right" />
     </div>

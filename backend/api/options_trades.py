@@ -4,14 +4,25 @@ from datetime import date
 from fastapi import APIRouter, HTTPException
 
 from backend.db import (
+    add_option_roll,
     create_option_trade,
     delete_option_trade,
+    get_option_rolls,
+    get_option_trade,
     get_option_trades,
+    undo_option_roll,
     update_option_trade,
 )
 from backend.ibkr_client import ensure_connected, fetch_option_mark
-from backend.models import OptionTrade
-from backend.schemas import OptionTradeIn, OptionTradeOut, OptionTradesResponse
+from backend.models import OptionRoll, OptionTrade
+from backend.rolls import roll_net
+from backend.schemas import (
+    OptionRollIn,
+    OptionRollOut,
+    OptionTradeIn,
+    OptionTradeOut,
+    OptionTradesResponse,
+)
 
 router = APIRouter(prefix="/api/options-trades", tags=["options-trades"])
 
@@ -35,7 +46,7 @@ async def _cached_option_price(
     return price
 
 
-async def _to_out(t: OptionTrade) -> OptionTradeOut:
+async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
     assert t.id is not None
     today = date.today()
     entry_value = t.contracts * t.entry_price * 100
@@ -56,6 +67,10 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
     else:
         current_price = 0.0
 
+    # rolls_credit and fees on the trade are hand-entered; recorded rolls add to them.
+    total_rolls_credit = round(t.rolls_credit + sum(roll_net(r) for r in rolls), 2)
+    total_fees = round(t.fees + sum(r.fees for r in rolls), 2)
+
     pl_open = pct_pl = total_pl = roi = None
     if current_price is not None:
         if t.direction == "short":
@@ -68,7 +83,7 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
         value = current_price * 100 * t.contracts
         position = -value if t.direction == "short" else value
         first_premium = t.buy_price if t.direction == "short" else -t.buy_price
-        total_pl = first_premium + t.rolls_credit + position - t.fees
+        total_pl = first_premium + total_rolls_credit + position - total_fees
         roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
 
     return OptionTradeOut(
@@ -98,12 +113,18 @@ async def _to_out(t: OptionTrade) -> OptionTradeOut:
         pct_pl=pct_pl,
         total_pl=total_pl,
         roi=roi,
+        rolls=[OptionRollOut(**r.model_dump(), net=roll_net(r)) for r in rolls],
+        total_rolls_credit=total_rolls_credit,
+        total_fees=total_fees,
     )
 
 
 async def _build_response(trades: list[OptionTrade]) -> OptionTradesResponse:
     ibkr_connected = await ensure_connected()
-    rows = [await _to_out(t) for t in trades]
+    rolls_by_trade: dict[int, list[OptionRoll]] = {}
+    for roll in get_option_rolls():
+        rolls_by_trade.setdefault(roll.trade_id, []).append(roll)
+    rows = [await _to_out(t, rolls_by_trade.get(t.id or 0, [])) for t in trades]
     return OptionTradesResponse(option_trades=rows, ibkr_connected=ibkr_connected)
 
 
@@ -139,7 +160,7 @@ async def read_option_trades() -> OptionTradesResponse:
 async def create_option_trade_endpoint(payload: OptionTradeIn) -> OptionTradeOut:
     row = create_option_trade(_to_model(payload))
     _price_cache.clear()
-    return await _to_out(row)
+    return await _to_out(row, get_option_rolls(row.id))
 
 
 @router.put("/{trade_id}", response_model=OptionTradeOut)
@@ -148,7 +169,7 @@ async def update_option_trade_endpoint(trade_id: int, payload: OptionTradeIn) ->
     if row is None:
         raise HTTPException(status_code=404, detail="Option trade not found")
     _price_cache.clear()
-    return await _to_out(row)
+    return await _to_out(row, get_option_rolls(row.id))
 
 
 @router.delete("/{trade_id}", status_code=204)
@@ -156,3 +177,56 @@ async def delete_option_trade_endpoint(trade_id: int) -> None:
     if not delete_option_trade(trade_id):
         raise HTTPException(status_code=404, detail="Option trade not found")
     _price_cache.clear()
+
+
+def _open_trade(trade_id: int) -> OptionTrade:
+    trade = get_option_trade(trade_id)
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Option trade not found")
+    if trade.status != "open":
+        raise HTTPException(status_code=409, detail="Only an open trade can be rolled")
+    return trade
+
+
+def _invalid(field: str, message: str) -> HTTPException:
+    # Same shape as Pydantic's 422s, so the form can show it beside the field.
+    return HTTPException(status_code=422, detail=[{"loc": ["body", field], "msg": message}])
+
+
+@router.post("/{trade_id}/rolls", response_model=OptionTradeOut, status_code=201)
+async def create_option_roll_endpoint(trade_id: int, payload: OptionRollIn) -> OptionTradeOut:
+    trade = _open_trade(trade_id)
+    if trade.direction != "short":
+        raise HTTPException(status_code=409, detail="Only a sold option can be rolled")
+    if payload.assigned and trade.option_type != "put":
+        raise _invalid("assigned", "Only a put can be rolled after assignment")
+    rolls = get_option_rolls(trade_id)
+    earliest = rolls[-1].roll_date if rolls else trade.open_date
+    if payload.roll_date < earliest:
+        raise _invalid("roll_date", f"Roll date must not be before {earliest}")
+
+    row = add_option_roll(
+        OptionRoll(
+            **payload.model_dump(),
+            trade_id=trade_id,
+            contracts=trade.contracts,
+            old_strike=trade.strike,
+            old_expiration=trade.expiration_date,
+            old_premium=trade.entry_price,
+        )
+    )
+    _price_cache.clear()
+    return await _to_out(row, get_option_rolls(trade_id))
+
+
+@router.delete("/{trade_id}/rolls/{roll_id}", response_model=OptionTradeOut)
+async def undo_option_roll_endpoint(trade_id: int, roll_id: int) -> OptionTradeOut:
+    _open_trade(trade_id)
+    rolls = get_option_rolls(trade_id)
+    if roll_id not in [r.id for r in rolls]:
+        raise HTTPException(status_code=404, detail="Roll not found")
+    if roll_id != rolls[-1].id:
+        raise HTTPException(status_code=409, detail="Only the latest roll can be undone")
+    row = undo_option_roll(roll_id)
+    _price_cache.clear()
+    return await _to_out(row, get_option_rolls(trade_id))

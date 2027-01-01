@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { OptionTradeRow } from "./OptionTradeRow";
 import { makeOptionTrade } from "../test/fixtures";
 
+const rollProps = { onRoll: vi.fn(), onUndoRoll: vi.fn() };
+
 describe("OptionTradeRow", () => {
   it("shows the summary columns and reveals the rest on request", async () => {
     const user = userEvent.setup();
-    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={vi.fn()} />);
+    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={vi.fn()} {...rollProps} />);
 
     expect(screen.getByText("NVDA 195 P")).toBeInTheDocument();
     expect(screen.getByText("Sunil")).toBeInTheDocument();
@@ -27,7 +29,7 @@ describe("OptionTradeRow", () => {
       pct_pl: null,
       total_pl: null,
     });
-    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} />);
+    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} {...rollProps} />);
 
     expect(screen.getAllByText("n/a")).toHaveLength(3);
   });
@@ -35,7 +37,7 @@ describe("OptionTradeRow", () => {
   it("calls onEdit with the row's clientKey when the edit button is clicked", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={onEdit} />);
+    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={onEdit} {...rollProps} />);
 
     await user.click(screen.getByRole("button", { name: /edit/i }));
 

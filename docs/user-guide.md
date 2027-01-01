@@ -49,6 +49,19 @@ Calculated columns are read-only and cannot be edited.
 
 ---
 
+## Rolling an option
+
+On an open, sold option, click **Roll** on its row. All prices are per share.
+
+- **Not assigned:** enter the option buyback price and the new option sell price.
+- **Assigned** (puts only): enter the stock sell price and the new option sell price. The shares are taken as bought at the strike.
+
+Add the new strike, expiration and fees, then **Record Roll**. Expand the row to see past rolls or undo the latest one.
+
+For rolls made before this feature, leave their total in **Other Roll Credit** on the trade. Do not record them again.
+
+---
+
 ## Understanding the summary cards
 
 Three stat cards appear above the table:

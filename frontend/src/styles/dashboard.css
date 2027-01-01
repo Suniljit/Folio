@@ -183,6 +183,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.roll-history {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.roll-history h4 {
+  color: var(--color-text-dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.roll-history li {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 12px;
+  padding: 4px 0;
+  white-space: normal;
+}
+
+.roll-history ol {
+  margin-bottom: 8px;
+}
+
 .modal-group {
   display: flex;
   flex-direction: column;

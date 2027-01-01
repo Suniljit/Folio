@@ -1,4 +1,4 @@
-# ADR 016: Settings page and secret storage
+# ADR 017: Settings page and secret storage
 
 ## Status
 Accepted
