@@ -143,10 +143,6 @@ export function TradePanel({
           ["Latest leg sold at", fmtUSD(trade.entry_price)],
           ["Latest leg P/L", fmtPL(trade.pl_open)],
           ["Entry value", fmtUSD(trade.entry_value)],
-          [
-            "Last trade date",
-            trade.last_trade_date ? shortDate(trade.last_trade_date, true) : "none",
-          ],
         ]}
       />
 

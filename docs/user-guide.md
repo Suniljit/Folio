@@ -22,30 +22,12 @@ For active frontend development, run two servers instead: `uv run uvicorn backen
 
 ## Adding a holding
 
-1. Scroll to the bottom of the table.
-2. Click the **+ Add holding** button below the last row — this opens the **Add Holding** dialog.
-3. Fill in **Company**, **Ticker**, **Shares**, **Avg Price**, and **Fees**. Company and Ticker are required; the dialog shows an inline error if either is left blank.
-4. Click **Add Holding** in the dialog to add the row to the table (or **Cancel** / click outside the dialog to discard it).
-5. Click **Save Changes** to persist the new row.
+1. On the **Stocks** tab, click **+ Add holding** below the table.
+2. Fill in **Company**, **Ticker**, **Shares**, **Avg Price** and **Fees**, then click **Add Holding**. It is saved straight away.
 
-The calculated columns (**Current Price**, **Total Cost**, **Market Value**, **Unrealized P/L**) will populate after saving with fresh prices from the server.
+## Editing or deleting a holding
 
----
-
-## Editing a holding
-
-1. Click any cell in the editable columns (Company, Ticker, Shares, Avg Price, Fees) — it becomes a plain text input.
-2. Type the new value and click elsewhere to confirm.
-3. Click **Save Changes** to persist the edit to the database.
-
-Calculated columns are read-only and cannot be edited.
-
----
-
-## Deleting a holding
-
-1. Click the **×** button at the right of the row you want to remove.
-2. Click **Save Changes** to commit the deletion.
+Click **Edit** on its row. Change the fields and click **Save**, or click **Delete** and confirm.
 
 ---
 
@@ -74,7 +56,7 @@ Click an open, sold option to open its panel, then **Roll**. All prices are per 
 
 Add the new strike, expiration and fees, then **Record Roll**. The panel lists past rolls and can undo the latest one.
 
-For rolls made before this feature, leave their total in **Other Roll Credit** on the trade. Do not record them again.
+A trade with an older typed total still shows **Other Roll Credit** when you edit it. Do not record those rolls again.
 
 ---
 
@@ -139,25 +121,20 @@ To restore one: quit Folio (Cmd+Q), move `portfolio.db` somewhere safe, copy the
 
 ## Price refresh
 
-Prices update automatically every **30 seconds**. A small toast notification appears bottom-right of the dashboard on each save, and also whenever an auto-refresh discards unsaved edits (see below).
-
-You can also trigger an immediate price update by clicking **Save Changes** — the save endpoint clears the server-side price cache and returns fresh prices in its response.
+Prices update automatically every **30 seconds**. Saving a change fetches them again straight away.
 
 ---
 
 ## Known limitations
 
-**Unsaved edits are cleared on auto-refresh.**
-If you are mid-edit when the 30-second refresh fires, any changes not yet saved will be lost — a toast reading *"Refreshed — unsaved edits cleared"* confirms this happened. Save frequently, especially during active editing.
-
-**Prices show $0.00 for invalid tickers.**
-If a ticker is misspelled or not found on Yahoo Finance, `current_price` displays `$0.00` and a warning is logged server-side. Market Value and P/L for that row will also be `$0.00`.
+**Missing prices.**
+If a ticker or contract has no price, it shows as `n/a` and is left out of totals.
 
 **Outside market hours.**
-`current_price` reflects the last traded price, which is the prior session's close when the market is closed. The value is real — just not intraday.
+Prices are the last traded price, which is the prior session's close when the market is closed.
 
 **Single currency only.**
 All values are displayed in USD. International tickers (e.g. `CBA.AX`) return prices in their native currency without conversion. Mixing currencies will produce incorrect totals.
 
-**No trade history.**
-The app tracks current holdings only. There is no log of past trades or realised P/L.
+**Stocks have no trade history.**
+The Stocks tab tracks current holdings only.

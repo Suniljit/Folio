@@ -11,7 +11,6 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Buy Price (first premium, $)"), "6.25");
   await user.type(screen.getByLabelText("Buying Power"), "10000");
   await user.type(screen.getByLabelText("Fees"), "1");
-  await user.type(screen.getByLabelText("Other Roll Credit (not recorded as rolls)"), "-2");
   fireEvent.change(screen.getByLabelText("Open Date"), { target: { value: "2026-06-23" } });
   fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2026-07-31" } });
 }
@@ -161,7 +160,7 @@ describe("OptionTradeModal", () => {
         buy_price: 6.25,
         buying_power: 10000,
         fees: 1,
-        rolls_credit: -2,
+        rolls_credit: 0,
         contracts: 1,
         status: "open",
         close_date: "",
@@ -254,6 +253,45 @@ describe("OptionTradeModal", () => {
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       expect(onSubmit).toHaveBeenCalledWith({ ...initialValues, contracts: 200 });
+    });
+
+    it("offers roll credit only to correct an amount already typed, and keeps it", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const label = "Other Roll Credit (not recorded as rolls)";
+      const { rerender } = render(
+        <OptionTradeModal
+          open
+          mode="edit"
+          initialValues={initialValues}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+
+      rerender(
+        <OptionTradeModal
+          open={false}
+          mode="edit"
+          initialValues={initialValues}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      rerender(
+        <OptionTradeModal
+          open
+          mode="edit"
+          initialValues={{ ...initialValues, rolls_credit: -40 }}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      expect(screen.getByLabelText(label)).toHaveValue(-40);
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).toHaveBeenCalledWith({ ...initialValues, rolls_credit: -40 });
     });
 
     it("shows a delete confirmation step before calling onDelete", async () => {
