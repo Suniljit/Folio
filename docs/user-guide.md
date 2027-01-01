@@ -25,11 +25,11 @@ For active frontend development, run two servers instead: `uv run uvicorn backen
 1. On the **Stocks** tab, click **+ Add holding** below the table.
 2. Fill in **Company**, **Ticker**, **Shares**, **Avg Price** and **Fees**, then click **Add Holding**. It is saved straight away.
 
-Under each holding is a line on what the company does, from Yahoo Finance. Click it to read the whole description. A new holding or a changed ticker fills in by itself.
+Under each holding is the company's industry, from Yahoo Finance. Click it to read what the company does. A new holding or a changed ticker fills in by itself.
 
 ## Editing or deleting a holding
 
-Click **Edit** on its row. Change the fields and click **Save**, or click **Delete** and confirm.
+Click **Edit** on its row. The form also shows the holding's total cost. Change the fields and click **Save**, or click **Delete** and confirm.
 
 ---
 

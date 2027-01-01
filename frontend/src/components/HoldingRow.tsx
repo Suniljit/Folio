@@ -35,6 +35,8 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
   const company = useCompany(holding.ticker);
   const [expanded, setExpanded] = useState(false);
   const about = [company?.industry, company?.description].filter(Boolean).join(" · ");
+  // The description stays behind a click; ETFs often have no industry to show.
+  const brief = company?.industry || "About";
   return (
     <>
       <TableRow
@@ -47,9 +49,7 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
         </TableCell>
         <TableCell className={number}>{holding.shares_owned}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.avg_price)}</TableCell>
-        <TableCell className={number}>{fmtUSD(holding.fees)}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.current_price)}</TableCell>
-        <TableCell className={number}>{fmtUSD(holding.total_cost)}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.market_value)}</TableCell>
         <TableCell className={number}>
           {share === null ? "n/a" : `${Math.round(share * 100)}%`}
@@ -74,15 +74,15 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
       {about && (
         <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
           {/* max-w-0 stops a long description from widening the table. */}
-          <TableCell colSpan={11} className="max-w-0 px-4 pt-0 pb-2 whitespace-normal">
+          <TableCell colSpan={9} className="max-w-0 px-4 pt-0 pb-2 whitespace-normal">
             <button
               type="button"
               className="company-about"
               aria-expanded={expanded}
-              aria-label={`About ${holding.ticker}: ${about}`}
+              aria-label={`About ${holding.ticker}: ${expanded ? about : brief}`}
               onClick={() => setExpanded((open) => !open)}
             >
-              <span className={expanded ? "" : "line-clamp-1"}>{about}</span>
+              {expanded ? about : brief}
             </button>
           </TableCell>
         </TableRow>

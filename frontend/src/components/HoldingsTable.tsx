@@ -12,19 +12,7 @@ interface HoldingsTableProps {
   onAddOpen: () => void;
 }
 
-const columns = [
-  "Holding",
-  "Shares",
-  "Avg price",
-  "Fees",
-  "Price",
-  "Total cost",
-  "Value",
-  "Share",
-  "P/L",
-  "P/L %",
-  "",
-];
+const columns = ["Holding", "Shares", "Avg price", "Price", "Value", "Share", "P/L", "P/L %", ""];
 
 const headerClass =
   "h-auto whitespace-normal px-2 py-3 text-right text-xs font-medium text-muted-foreground first:pl-4 first:text-left last:pr-4";
