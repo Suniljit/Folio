@@ -93,6 +93,10 @@ function stopBackend() {
 }
 
 app.whenReady().then(async () => {
+  // The packaged app gets its icon from electron-builder; `electron .` does not.
+  if (isDev && process.platform === "darwin") {
+    app.dock.setIcon(path.join(__dirname, "icon.png"));
+  }
   startBackend();
   try {
     await waitForHealth(`http://127.0.0.1:${PORT}/health`, 30000);
