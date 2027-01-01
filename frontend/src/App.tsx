@@ -16,6 +16,7 @@ import { HoldingsTable } from "./components/HoldingsTable";
 import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable } from "./components/OptionTradesTable";
 import { PageHeader } from "./components/PageHeader";
+import { SettingsView } from "./components/SettingsView";
 import { StatCards } from "./components/StatCards";
 import { TabDock, type Tab } from "./components/TabDock";
 import { Toaster } from "./components/ui/sonner";
@@ -190,6 +191,11 @@ export default function App() {
               }}
               onAddOpen={() => setModal({ mode: "add", kind: "holding" })}
             />
+          </div>
+        ) : tab === "settings" ? (
+          <div className="dashboard-body dashboard-body-with-dock">
+            <PageHeader />
+            <SettingsView />
           </div>
         ) : (
           <div className="dashboard-body dashboard-body-with-dock">

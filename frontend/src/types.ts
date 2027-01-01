@@ -83,3 +83,20 @@ export interface OptionTradesResponse {
   option_trades: Omit<OptionTrade, "clientKey">[];
   ibkr_connected: boolean;
 }
+
+export interface IbkrSettings {
+  host: string;
+  port: number;
+  client_id: number;
+  flex_query_id: string;
+  has_flex_token: boolean;
+  secure_storage: boolean;
+}
+
+export type IbkrSettingsFields = Pick<
+  IbkrSettings,
+  "host" | "port" | "client_id" | "flex_query_id"
+> & {
+  // null keeps the saved token, "" removes it.
+  flex_token: string | null;
+};

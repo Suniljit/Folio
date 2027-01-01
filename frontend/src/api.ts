@@ -1,6 +1,8 @@
 import type {
   Holding,
   HoldingsResponse,
+  IbkrSettings,
+  IbkrSettingsFields,
   OptionTrade,
   OptionTradeFields,
   OptionTradesResponse,
@@ -101,4 +103,21 @@ export async function updateOptionTrade(
 export async function deleteOptionTrade(id: number): Promise<void> {
   const res = await fetch(`/api/options-trades/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`DELETE /api/options-trades/${id} failed: ${res.status}`);
+}
+
+export async function getIbkrSettings(): Promise<IbkrSettings> {
+  const res = await fetch("/api/settings/ibkr");
+  if (!res.ok) throw new Error(`GET /api/settings/ibkr failed: ${res.status}`);
+  return res.json();
+}
+
+export async function saveIbkrSettings(fields: IbkrSettingsFields): Promise<IbkrSettings> {
+  const res = await fetch("/api/settings/ibkr", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (res.status === 503) throw new Error((await res.json()).detail);
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
 }

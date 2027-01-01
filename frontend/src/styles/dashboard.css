@@ -103,6 +103,13 @@
   z-index: 1;
 }
 
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+}
+
 .modal-fields {
   display: flex;
   flex-direction: column;
