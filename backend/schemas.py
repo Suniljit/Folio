@@ -376,6 +376,12 @@ class OptionTradeOut(BaseModel):
     rolls: list[OptionRollOut]
     total_rolls_credit: float
     total_fees: float
+    # total_pl as a share of the premium behind it, so the two always agree in sign.
+    pct_of_premium: float | None
+    # Where a sold option breaks even at expiry; None for a bought one.
+    breakeven: float | None
+    # How far the stock is above (+) or below (-) the strike, as a share of it.
+    strike_distance: float | None
 
 
 class OptionTradesResponse(BaseModel):

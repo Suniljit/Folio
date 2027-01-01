@@ -94,6 +94,18 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         total_pl = first_premium + total_rolls_credit + position - total_fees
         roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
 
+    premium = t.buy_price + (total_rolls_credit if t.direction == "short" else 0)
+    pct_of_premium = total_pl / premium if total_pl is not None and premium > 0 else None
+
+    breakeven = None
+    if t.direction == "short":
+        cushion = (t.buy_price + total_rolls_credit - total_fees) / (100 * t.contracts)
+        breakeven = t.strike - cushion if t.option_type == "put" else t.strike + cushion
+
+    strike_distance = None
+    if quote.underlying_price is not None:
+        strike_distance = (quote.underlying_price - t.strike) / t.strike
+
     extrinsic = None
     flags: list[str] = []
     if t.status == "open":
@@ -143,6 +155,9 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         rolls=[OptionRollOut(**r.model_dump(), net=roll_net(r)) for r in rolls],
         total_rolls_credit=total_rolls_credit,
         total_fees=total_fees,
+        pct_of_premium=pct_of_premium,
+        breakeven=breakeven,
+        strike_distance=strike_distance,
     )
 
 

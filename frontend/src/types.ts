@@ -85,6 +85,9 @@ export interface OptionTrade {
   rolls: OptionRoll[];
   total_rolls_credit: number;
   total_fees: number;
+  pct_of_premium: number | null;
+  breakeven: number | null;
+  strike_distance: number | null;
 }
 
 export type OptionTradeFields = Pick<

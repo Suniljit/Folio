@@ -1,3 +1,4 @@
+import { Button } from "./ui/button";
 import { nyseOpen, useClockTick, zoneDate, zoneTime } from "../hooks/useClock";
 
 export type Tab = "dashboard" | "holdings" | "trades" | "income" | "settings";
@@ -36,9 +37,10 @@ function Clocks() {
 interface TopBarProps {
   active: Tab;
   onChange: (tab: Tab) => void;
+  onNewTrade: () => void;
 }
 
-export function TopBar({ active, onChange }: TopBarProps) {
+export function TopBar({ active, onChange, onNewTrade }: TopBarProps) {
   return (
     <header className="top-bar">
       <h1 className="top-bar-logo">Folio</h1>
@@ -56,6 +58,9 @@ export function TopBar({ active, onChange }: TopBarProps) {
         ))}
       </nav>
       <Clocks />
+      <Button type="button" variant="brand" onClick={onNewTrade}>
+        + New trade
+      </Button>
     </header>
   );
 }

@@ -49,14 +49,24 @@ Calculated columns are read-only and cannot be edited.
 
 ---
 
+## Closing an option
+
+Click a position to open its panel.
+
+- **Close:** enter the price per share you paid to buy it back (or sold it for), the date and any closing fees.
+- **Expired:** shown on or after the expiry date. One click, with **Undo** in the message that follows.
+- **Assigned:** for sold options. One click, with **Undo**. Add or remove the shares on the Stocks tab yourself.
+
+---
+
 ## Rolling an option
 
-On an open, sold option, click **Roll** on its row. All prices are per share.
+Click an open, sold option to open its panel, then **Roll**. All prices are per share.
 
 - **Not assigned:** enter the option buyback price and the new option sell price.
 - **Assigned** (puts only): enter the stock sell price and the new option sell price. The shares are taken as bought at the strike.
 
-Add the new strike, expiration and fees, then **Record Roll**. Expand the row to see past rolls or undo the latest one.
+Add the new strike, expiration and fees, then **Record Roll**. The panel lists past rolls and can undo the latest one.
 
 For rolls made before this feature, leave their total in **Other Roll Credit** on the trade. Do not record them again.
 
@@ -76,7 +86,7 @@ Three stat cards appear above the table on the Stocks tab:
 
 ## Option flags and Greeks
 
-Open option trades show **Extrinsic** (time value left per share). Click a position to see the stock price, delta and theta per day for the whole position.
+Open option trades show time value left per share and delta. Click a position to see theta per day, breakeven and history.
 
 | Flag | When it shows |
 |------|---------------|

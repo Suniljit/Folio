@@ -54,6 +54,9 @@ export function makeOptionTrade(overrides: Partial<OptionTrade> = {}): OptionTra
     rolls: [],
     total_rolls_credit: 0,
     total_fees: 0.7,
+    pct_of_premium: 0.119,
+    breakeven: 188.76,
+    strike_distance: 0.031,
     ...overrides,
   };
 }

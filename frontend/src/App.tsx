@@ -12,6 +12,7 @@ import {
   updateHolding,
   updateOptionTrade,
 } from "./api";
+import { CloseTradeDialog } from "./components/CloseTradeDialog";
 import { DashboardView } from "./components/DashboardView";
 import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
@@ -23,6 +24,8 @@ import { SettingsView } from "./components/SettingsView";
 import { StatCards } from "./components/StatCards";
 import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
+import { contractName, tradeFields } from "./trades";
+import { localToday } from "./lib/utils";
 import type {
   Holding,
   HoldingsResponse,
@@ -79,12 +82,14 @@ export default function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [rollingKey, setRollingKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("dashboard");
-  const [tradesView, setTradesView] = useState<TradesView>({ filter: "open", expanded: [] });
-  const anyModalOpen = modal !== null || rollingKey !== null;
+  const [tradesView, setTradesView] = useState<TradesView>({ filter: "open", selected: null });
+  const [closingKey, setClosingKey] = useState<string | null>(null);
+  const anyModalOpen = modal !== null || rollingKey !== null || closingKey !== null;
   const modalOpenRef = useRef(anyModalOpen);
 
   modalOpenRef.current = anyModalOpen;
   const rollingTrade = optionTrades.find((t) => t.clientKey === rollingKey);
+  const closingTrade = optionTrades.find((t) => t.clientKey === closingKey);
 
   const applyResponse = useCallback((response: HoldingsResponse) => {
     setHoldings(withClientKeys(response));
@@ -223,6 +228,37 @@ export default function App() {
     }
   };
 
+  const handleCloseSubmit = async (fields: OptionTradeFields) => {
+    if (!closingTrade || closingTrade.id === null) return;
+    replaceTrade(await updateOptionTrade(closingTrade.id, fields));
+    setClosingKey(null);
+    toast("Position closed.");
+  };
+
+  // Expired and assigned take one click, so each offers an undo.
+  const handleFinish = async (clientKey: string, status: "expired" | "assigned") => {
+    const trade = optionTrades.find((t) => t.clientKey === clientKey);
+    if (!trade || trade.id === null) return;
+    const { id } = trade;
+    const today = localToday();
+    const fields = tradeFields(trade);
+    const closeDate = trade.expiration_date < today ? trade.expiration_date : today;
+    try {
+      replaceTrade(await updateOptionTrade(id, { ...fields, status, close_date: closeDate }));
+    } catch {
+      toast(`Could not mark ${contractName(trade)} ${status}.`);
+      return;
+    }
+    toast(`${contractName(trade)} marked ${status}.`, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          updateOptionTrade(id, fields).then(replaceTrade, () => toast("Could not undo."));
+        },
+      },
+    });
+  };
+
   // Never show totals before the data behind them has arrived: they would read as $0.
   const needsHoldings = tab !== "trades";
   const needsTrades = tab !== "holdings";
@@ -231,7 +267,11 @@ export default function App() {
 
   return (
     <div className="page">
-      <TopBar active={tab} onChange={setTab} />
+      <TopBar
+        active={tab}
+        onChange={setTab}
+        onNewTrade={() => setModal({ mode: "add", kind: "trade" })}
+      />
       <main>
         {loadFailed && (
           <div role="alert" className="load-error mx-[24px] mt-[20px]">
@@ -270,22 +310,22 @@ export default function App() {
             <IncomeView />
           </div>
         ) : (
-          <div className="dashboard-body">
-            <OptionTradesTable
-              optionTrades={optionTrades}
-              ibkrConnected={ibkrConnected}
-              view={tradesView}
-              onViewChange={setTradesView}
-              onEdit={(clientKey) => {
-                const trade = optionTrades.find((t) => t.clientKey === clientKey);
-                if (trade) setModal({ mode: "edit", kind: "trade", trade });
-              }}
-              onRoll={setRollingKey}
-              onUndoRoll={handleUndoRoll}
-              onAddOpen={() => setModal({ mode: "add", kind: "trade" })}
-              onImported={() => getOptionTrades().then(applyOptionTradesResponse)}
-            />
-          </div>
+          <OptionTradesTable
+            optionTrades={optionTrades}
+            ibkrConnected={ibkrConnected}
+            view={tradesView}
+            onViewChange={setTradesView}
+            onEdit={(clientKey) => {
+              const trade = optionTrades.find((t) => t.clientKey === clientKey);
+              if (trade) setModal({ mode: "edit", kind: "trade", trade });
+            }}
+            onRoll={setRollingKey}
+            onClose={setClosingKey}
+            onExpire={(clientKey) => handleFinish(clientKey, "expired")}
+            onAssign={(clientKey) => handleFinish(clientKey, "assigned")}
+            onUndoRoll={handleUndoRoll}
+            onImported={() => getOptionTrades().then(applyOptionTradesResponse)}
+          />
         )}
       </main>
       <HoldingModal
@@ -313,6 +353,13 @@ export default function App() {
         onClose={() => setRollingKey(null)}
         onSubmit={handleRollSubmit}
       />
+      {closingTrade && (
+        <CloseTradeDialog
+          trade={closingTrade}
+          onClose={() => setClosingKey(null)}
+          onSubmit={handleCloseSubmit}
+        />
+      )}
       <Toaster position="bottom-right" />
     </div>
   );
