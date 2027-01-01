@@ -150,3 +150,14 @@ def test_ibkr_errors_are_passed_on(ready):
 
     assert response.status_code == 502
     assert response.json()["detail"] == "The Flex token has expired."
+
+
+def test_import_stops_when_the_backup_fails(ready):
+    found = preview(ready, sold())
+
+    with patch("backend.backup.back_up", side_effect=OSError("disk full")):
+        keys = [c["key"] for c in found]
+        response = ready.post("/api/import/ibkr", json={"keys": keys, "origin": "Adam"})
+
+    assert response.status_code == 503
+    assert trades(ready) == []

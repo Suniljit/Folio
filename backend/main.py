@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,13 +14,17 @@ from backend.api.ibkr_import import router as ibkr_import_router
 from backend.api.insights import router as insights_router
 from backend.api.options_trades import router as options_trades_router
 from backend.api.settings import router as settings_router
+from backend.backup import back_up_regularly, try_back_up
 from backend.db import init_db
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    try_back_up()  # before any schema change
     init_db()
+    backups = asyncio.create_task(back_up_regularly())
     yield
+    backups.cancel()
 
 
 app = FastAPI(title="Folio", lifespan=lifespan)
