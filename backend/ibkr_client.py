@@ -1,14 +1,12 @@
 import asyncio
 import math
-import os
 from dataclasses import dataclass
 
 from ib_async import IB, Contract, Option, Ticker
 from loguru import logger
 
-_HOST = os.environ.get("FOLIO_IBKR_HOST", "127.0.0.1")
-_PORT = int(os.environ.get("FOLIO_IBKR_PORT", "7496"))
-_CLIENT_ID = int(os.environ.get("FOLIO_IBKR_CLIENT_ID", "17"))
+from backend.settings import load_ibkr_settings
+
 _CONNECT_TIMEOUT = 4.0
 
 _ib = IB()
@@ -21,15 +19,25 @@ async def ensure_connected() -> bool:
     async with _connect_lock:
         if _ib.isConnected():
             return True
+        config = load_ibkr_settings()
         try:
             await _ib.connectAsync(
-                _HOST, _PORT, clientId=_CLIENT_ID, timeout=_CONNECT_TIMEOUT, readonly=True
+                config.host,
+                config.port,
+                clientId=config.client_id,
+                timeout=_CONNECT_TIMEOUT,
+                readonly=True,
             )
-            logger.info("Connected to IBKR TWS at {}:{}", _HOST, _PORT)
+            logger.info("Connected to IBKR TWS at {}:{}", config.host, config.port)
             return True
         except Exception as exc:
-            logger.warning("IBKR connection failed ({}:{}): {}", _HOST, _PORT, exc)
+            logger.warning("IBKR connection failed ({}:{}): {}", config.host, config.port, exc)
             return False
+
+
+def disconnect() -> None:
+    if _ib.isConnected():
+        _ib.disconnect()
 
 
 def _valid(price: float | None) -> bool:

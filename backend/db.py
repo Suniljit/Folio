@@ -5,7 +5,7 @@ from alembic import command
 from alembic.config import Config
 from sqlmodel import Session, create_engine, select
 
-from backend.models import Holding, OptionRoll, OptionTrade
+from backend.models import Holding, IbkrImport, OptionRoll, OptionTrade
 
 _data_dir = os.environ.get("FOLIO_DATA_DIR")
 DB_PATH = (
@@ -110,6 +110,9 @@ def delete_option_trade(trade_id: int) -> bool:
             return False
         for roll in session.exec(select(OptionRoll).where(OptionRoll.trade_id == trade_id)):
             session.delete(roll)
+        # Forget where it came from, so it can be imported again.
+        for row in session.exec(select(IbkrImport).where(IbkrImport.trade_id == trade_id)):
+            session.delete(row)
         session.delete(existing)
         session.commit()
         return True
@@ -156,3 +159,33 @@ def undo_option_roll(roll_id: int) -> OptionTrade:
         session.commit()
         session.refresh(trade)
         return trade
+
+
+def get_ibkr_imports() -> dict[int, set[str]]:
+    """The IBKR execution ids behind each imported trade."""
+    imports: dict[int, set[str]] = {}
+    with Session(engine) as session:
+        for row in session.exec(select(IbkrImport)):
+            imports.setdefault(row.trade_id, set()).add(row.execution_id)
+    return imports
+
+
+def save_ibkr_import(
+    items: list[tuple[int | None, OptionTrade, list[OptionRoll], set[str]]],
+) -> None:
+    """Create or replace trades with their rolls, all or nothing."""
+    with Session(engine) as session:
+        for trade_id, trade, rolls, execution_ids in items:
+            trade.id = trade_id
+            saved = session.merge(trade)
+            session.flush()
+            assert saved.id is not None
+            for table in (OptionRoll, IbkrImport):
+                for row in session.exec(select(table).where(table.trade_id == saved.id)):
+                    session.delete(row)
+            for roll in rolls:
+                roll.trade_id = saved.id
+                session.add(roll)
+            for execution_id in sorted(execution_ids):
+                session.add(IbkrImport(trade_id=saved.id, execution_id=execution_id))
+        session.commit()

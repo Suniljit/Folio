@@ -114,6 +114,50 @@ export interface OptionTradesResponse {
   ibkr_connected: boolean;
 }
 
+export interface IbkrSettings {
+  host: string;
+  port: number;
+  client_id: number;
+  flex_query_id: string;
+  has_flex_token: boolean;
+  secure_storage: boolean;
+}
+
+export type IbkrSettingsFields = Pick<
+  IbkrSettings,
+  "host" | "port" | "client_id" | "flex_query_id"
+> & {
+  // null keeps the saved token, "" removes it.
+  flex_token: string | null;
+};
+
+export interface ImportCandidate {
+  key: string;
+  action: "new" | "update" | "imported" | "review";
+  possible_duplicate: boolean;
+  ticker: string;
+  option_type: string;
+  direction: string;
+  strike: number;
+  expiration_date: string;
+  open_date: string;
+  contracts: number;
+  buy_price: number;
+  status: TradeStatus;
+  roll_count: number;
+}
+
+export interface ImportPreview {
+  trades: ImportCandidate[];
+  warnings: string[];
+  end_date: string;
+}
+
+export interface ImportResult {
+  created: number;
+  updated: number;
+}
+
 export interface TickerExposure {
   ticker: string;
   shares_value: number | null;

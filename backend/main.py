@@ -1,13 +1,18 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.holdings import router as holdings_router
+from backend.api.ibkr_import import router as ibkr_import_router
 from backend.api.insights import router as insights_router
 from backend.api.options_trades import router as options_trades_router
+from backend.api.settings import router as settings_router
 from backend.db import init_db
 
 
@@ -19,6 +24,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Folio", lifespan=lifespan)
 
+# Only answer to local names, so a website that points its own domain at
+# 127.0.0.1 (DNS rebinding) cannot read or change anything.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -28,6 +36,17 @@ app.add_middleware(
 
 app.include_router(holdings_router)
 app.include_router(options_trades_router)
+app.include_router(settings_router)
+app.include_router(ibkr_import_router)
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Leave out the submitted values, which can include the IBKR token.
+    errors = [{k: e[k] for k in ("type", "loc", "msg")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
 app.include_router(insights_router)
 
 

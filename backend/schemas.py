@@ -1,7 +1,7 @@
 import re
 from datetime import date
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, SecretStr, field_validator, model_validator
 
 TICKER_PATTERN = r"^[A-Z]{1,5}$"
 
@@ -381,6 +381,114 @@ class OptionTradeOut(BaseModel):
 class OptionTradesResponse(BaseModel):
     option_trades: list[OptionTradeOut]
     ibkr_connected: bool = True
+
+
+class IbkrSettingsIn(BaseModel):
+    host: str
+    port: int
+    client_id: int
+    flex_query_id: str = ""
+    # None keeps the saved token, an empty string removes it.
+    flex_token: SecretStr | None = None
+
+    @field_validator("host")
+    @classmethod
+    def validate_host(cls, v: str) -> str:
+        v = v.strip()
+        if not re.match(r"^[A-Za-z0-9.:-]{1,253}$", v):
+            raise ValueError("Host must be a hostname or IP address")
+        return v
+
+    @field_validator("port")
+    @classmethod
+    def validate_port(cls, v: int) -> int:
+        if not 1 <= v <= 65535:
+            raise ValueError("Port must be between 1 and 65535")
+        return v
+
+    @field_validator("client_id")
+    @classmethod
+    def validate_client_id(cls, v: int) -> int:
+        if v < 0:
+            raise ValueError("Client ID cannot be negative")
+        return v
+
+    @field_validator("flex_query_id")
+    @classmethod
+    def validate_flex_query_id(cls, v: str) -> str:
+        v = v.strip()
+        if v and not re.match(r"^[0-9]{1,20}$", v):
+            raise ValueError("Query ID must be a number")
+        return v
+
+    @field_validator("flex_token")
+    @classmethod
+    def validate_flex_token(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is None:
+            return v
+        token = v.get_secret_value().strip()
+        if token and not re.match(r"^[A-Za-z0-9]{1,100}$", token):
+            raise ValueError("Token must be letters and numbers only")
+        return SecretStr(token)
+
+
+class IbkrSettingsOut(BaseModel):
+    host: str
+    port: int
+    client_id: int
+    flex_query_id: str
+    has_flex_token: bool
+    secure_storage: bool
+
+
+class ImportPreviewIn(BaseModel):
+    start_date: str
+
+    @field_validator("start_date")
+    @classmethod
+    def validate_start_date(cls, v: str) -> str:
+        v = _require_date(v, "Start date")
+        earliest = date(date.today().year - 4, 1, 1)
+        if date.fromisoformat(v) < earliest:
+            raise ValueError(f"IBKR statements go back to {earliest} at most")
+        return v
+
+
+class ImportCandidate(BaseModel):
+    key: str
+    action: str  # "new", "update", "imported" or "review"
+    possible_duplicate: bool
+    ticker: str
+    option_type: str
+    direction: str
+    strike: float
+    expiration_date: str
+    open_date: str
+    contracts: float
+    buy_price: float
+    status: str
+    roll_count: int
+
+
+class ImportPreview(BaseModel):
+    trades: list[ImportCandidate]
+    warnings: list[str]
+    end_date: str
+
+
+class ImportIn(BaseModel):
+    keys: list[str]
+    origin: str
+
+    @field_validator("origin")
+    @classmethod
+    def validate_origin(cls, v: str) -> str:
+        return _require_non_empty(v, "Origin")
+
+
+class ImportOut(BaseModel):
+    created: int
+    updated: int
 
 
 class TickerExposure(BaseModel):

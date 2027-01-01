@@ -1,5 +1,7 @@
 # Ignore the database file
 portfolio.db
+settings.json
+settings.tmp
 
 # Ignore local environment overrides
 .env

@@ -8,7 +8,8 @@ a = Analysis(
         ("backend/alembic.ini", "backend"),
         ("frontend/dist", "frontend/dist"),
     ],
-    hiddenimports=[],
+    # keyring picks its backend at runtime, so PyInstaller cannot see the import.
+    hiddenimports=["keyring.backends.macOS"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

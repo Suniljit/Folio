@@ -62,3 +62,13 @@ class OptionRoll(SQLModel, table=True):
     new_expiration: str
     new_premium: float
     fees: float = Field(default=0.0)
+
+
+class IbkrImport(SQLModel, table=True):
+    """One IBKR execution that an imported trade was built from."""
+
+    __tablename__ = "ibkr_imports"  # type: ignore[assignment]
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    trade_id: int = Field(index=True)
+    execution_id: str

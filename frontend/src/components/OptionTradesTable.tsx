@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { AddOptionTradeButton } from "./AddOptionTradeButton";
+import { ImportDialog } from "./ImportDialog";
 import { OPTION_COLUMN_COUNT, OptionTradeRow } from "./OptionTradeRow";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import type { OptionTrade } from "../types";
@@ -11,6 +13,7 @@ interface OptionTradesTableProps {
   onRoll: (clientKey: string) => void;
   onUndoRoll: (clientKey: string) => void;
   onAddOpen: () => void;
+  onImported: () => void;
 }
 
 type Filter = "open" | "finished" | "all";
@@ -46,8 +49,10 @@ export function OptionTradesTable({
   onRoll,
   onUndoRoll,
   onAddOpen,
+  onImported,
 }: OptionTradesTableProps) {
   const [filter, setFilter] = useState<Filter>("open");
+  const [importing, setImporting] = useState(false);
 
   // Soonest expiry first; finished trades show the most recent first.
   const visible = optionTrades
@@ -71,6 +76,9 @@ export function OptionTradesTable({
             {f.label}
           </button>
         ))}
+        <button type="button" className="trade-filter ml-auto" onClick={() => setImporting(true)}>
+          Import from IBKR
+        </button>
       </div>
       <div className="trades-panel">
         {!ibkrConnected && (
@@ -115,6 +123,16 @@ export function OptionTradesTable({
         </Table>
         <AddOptionTradeButton onOpen={onAddOpen} />
       </div>
+      {importing && (
+        <ImportDialog
+          onClose={() => setImporting(false)}
+          onImported={({ created, updated }) => {
+            setImporting(false);
+            toast(`${created} added, ${updated} updated`);
+            onImported();
+          }}
+        />
+      )}
     </>
   );
 }
