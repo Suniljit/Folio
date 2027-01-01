@@ -1,10 +1,12 @@
+import { CashTiedUp, ComingUp } from "./Upcoming";
 import { TickerDates } from "./TickerDates";
 import { Button } from "./ui/button";
 import { UnpricedNote } from "./UnpricedNote";
 import { IbkrWarning } from "./IbkrWarning";
 import { flagClass, flagLabel } from "../flags";
-import { fmtPL, fmtUSD, plClass } from "../format";
-import { contractName, leftToEarn, shortDate } from "../trades";
+import { fmtPL, fmtPLWhole, fmtUSD, fmtUSDWhole, plClass } from "../format";
+import { contractName, leftToEarn, positionTheta, shortDate } from "../trades";
+import { useCashCollected } from "../useCashCollected";
 import type { ActionFlag, Holding, OptionTrade, Totals } from "../types";
 
 export interface TodayActions {
@@ -102,30 +104,39 @@ export function TodayView({
     .sort((a, b) => urgency(a) - urgency(b) || a.expiration_date.localeCompare(b.expiration_date));
   const unpriced = open.length - priced.length;
 
+  const cash = useCashCollected();
+  const toEarn = open.filter((t) => t.premium_left !== null);
+  const stillToEarn =
+    toEarn.length === 0 && open.some((t) => t.direction === "short")
+      ? null
+      : toEarn.reduce((sum, t) => sum + (t.premium_left ?? 0), 0);
+  const thetas = open.map(positionTheta).filter((v) => v !== null);
+  const theta = thetas.reduce((sum, v) => sum + v, 0);
+
   const summary = [
     {
+      label: cash ? `Cash collected in ${cash.month}` : "Cash collected this month",
+      value: fmtPLWhole(cash?.amount ?? null),
+      tone: plClass(cash?.amount ?? null),
+      note: cash ? `${cash.previousMonth} ${fmtPLWhole(cash.previousAmount)}` : "",
+    },
+    {
       label: "Open options P/L",
-      value: fmtPL(openPl),
+      value: fmtPLWhole(openPl),
       tone: plClass(openPl),
       note: unpriced ? `${unpriced} without a price` : `${open.length} open`,
     },
     {
-      label: "Buying power used",
-      value: fmtUSD(open.reduce((sum, t) => sum + t.buying_power, 0)),
+      label: "Time value still to earn",
+      value: fmtUSDWhole(stillToEarn),
       tone: "",
-      note: `${open.length} open ${open.length === 1 ? "position" : "positions"}`,
+      note: thetas.length ? `theta ${fmtPLWhole(theta)} a day` : "on sold options",
     },
     {
       label: "Stock value",
-      value: fmtUSD(totals.market_value),
+      value: fmtUSDWhole(totals.market_value),
       tone: "",
-      note: `${holdings.length} ${holdings.length === 1 ? "holding" : "holdings"}`,
-    },
-    {
-      label: "Stock unrealised P/L",
-      value: fmtPL(totals.unrealized_pl),
-      tone: plClass(totals.unrealized_pl),
-      note: `cost ${fmtUSD(totals.total_cost)}`,
+      note: `${holdings.length} ${holdings.length === 1 ? "holding" : "holdings"}, unrealised ${fmtPLWhole(totals.unrealized_pl)}`,
     },
   ];
 
@@ -194,6 +205,11 @@ export function TodayView({
           )}
         </div>
       </section>
+
+      <div className="today-columns">
+        <CashTiedUp trades={open} />
+        <ComingUp holdings={holdings} trades={open} onOpenTrade={actions.onOpenTrade} />
+      </div>
     </>
   );
 }

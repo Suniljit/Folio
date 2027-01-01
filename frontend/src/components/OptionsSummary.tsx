@@ -1,4 +1,4 @@
-import { fmtPL, plClass } from "../format";
+import { fmtPLWhole, plClass } from "../format";
 import { positionTheta } from "../trades";
 import type { OptionTrade } from "../types";
 
@@ -16,7 +16,7 @@ export function OptionsSummary({ optionTrades }: { optionTrades: OptionTrade[] }
   const items = [
     {
       label: "Theta per day",
-      value: fmtPL(theta),
+      value: fmtPLWhole(theta),
       tone: plClass(theta),
       note: "time decay, from IBKR",
     },

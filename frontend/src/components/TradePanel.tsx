@@ -61,9 +61,9 @@ export function TradePanel({
     <aside className="trade-panel" aria-label={`${name} details`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--color-brand)]">{name}</h2>
+          <h2 className="text-lg font-semibold">{name}</h2>
           <p className="refresh-caption">
-            {isShort ? "Sold" : "Bought"} {trade.contracts} · expires{" "}
+            {trade.strategy} · {isShort ? "sold" : "bought"} {trade.contracts} · expires{" "}
             {shortDate(trade.expiration_date, true)} · idea: {trade.origin}
           </p>
         </div>
@@ -161,15 +161,17 @@ export function TradePanel({
         ]}
       />
       {trade.rolls.length > 0 && <RollHistory trade={trade} onUndo={() => onUndoRoll(key)} />}
-      <Rows
-        title="Details"
-        rows={[
-          ["Strategy", trade.strategy],
-          ["Latest leg sold at", fmtUSD(trade.entry_price)],
-          ["Latest leg P/L", fmtPL(trade.pl_open)],
-          ["Entry value", fmtUSD(trade.entry_value)],
-        ]}
-      />
+      {/* Without a roll these only repeat the headline and History. */}
+      {trade.rolls.length > 0 && (
+        <Rows
+          title="Latest leg"
+          rows={[
+            ["Sold at", fmtUSD(trade.entry_price)],
+            ["P/L", fmtPL(trade.pl_open)],
+            ["Entry value", fmtUSD(trade.entry_value)],
+          ]}
+        />
+      )}
 
       <Button type="button" variant="outline" className="self-start" onClick={() => onEdit(key)}>
         Edit details

@@ -62,6 +62,15 @@ A trade with an older typed total still shows **Other Roll Credit** when you edi
 
 ---
 
+## Today
+
+- **Cash collected this month:** net option premium that moved this month, as on the Income tab, with last month below.
+- **Open options P/L** and **Stock value:** your open options and your shares.
+- **Time value still to earn:** what your sold options would still make if they decayed to nothing from here.
+- **Needs action:** flagged trades, most pressing first.
+- **Cash tied up:** buying power of open trades, by the week each expires. Dates are the Monday of the week.
+- **Coming up:** expiries, earnings and ex-dividend dates in the next 45 days.
+
 ## Understanding the summary cards
 
 Three totals appear above the table on the Stocks tab, and holdings are listed largest first:

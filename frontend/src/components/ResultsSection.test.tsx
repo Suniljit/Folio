@@ -36,8 +36,8 @@ describe("ResultsSection", () => {
 
     const chart = screen.getByRole("img", { name: /running profit/i });
     expect(chart).toHaveAccessibleName(/\+\$300\.00/);
-    expect(screen.getByText("+$400.00")).toBeInTheDocument();
-    expect(screen.getByText("-$100.00")).toBeInTheDocument();
+    expect(screen.getByText("+$400")).toBeInTheDocument();
+    expect(screen.getByText("-$100")).toBeInTheDocument();
     expect(screen.getByText("21 days")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "By origin" }));

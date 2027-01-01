@@ -21,6 +21,19 @@ export function fmtPL(n: number | null): string {
   );
 }
 
+// For the large summary figures, where cents are noise.
+const whole = (n: number) => Math.round(Math.abs(n)).toLocaleString("en-US");
+
+export function fmtUSDWhole(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return MISSING;
+  return `${Math.round(n) < 0 ? "-" : ""}$${whole(n)}`;
+}
+
+export function fmtPLWhole(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return MISSING;
+  return `${Math.round(n) >= 0 ? "+" : "-"}$${whole(n)}`;
+}
+
 export function fmtPct(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return MISSING;
   const sign = n >= 0 ? "+" : "-";

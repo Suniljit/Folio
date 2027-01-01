@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fmtPL, plClass } from "../format";
+import { fmtPL, fmtPLWhole, plClass } from "../format";
 import { shortDate } from "../trades";
 import type { ResultsResponse } from "../types";
 
@@ -32,12 +32,12 @@ export function ProfitChart({ results }: { results: ResultsResponse }) {
   const stats = [
     {
       label: "Average win",
-      value: results.average_win === null ? "none" : fmtPL(results.average_win),
+      value: results.average_win === null ? "none" : fmtPLWhole(results.average_win),
       tone: plClass(results.average_win),
     },
     {
       label: "Average loss",
-      value: results.average_loss === null ? "none" : fmtPL(results.average_loss),
+      value: results.average_loss === null ? "none" : fmtPLWhole(results.average_loss),
       tone: plClass(results.average_loss),
     },
     {
