@@ -2,6 +2,7 @@ import { useState } from "react";
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
 import { flagLabel } from "../flags";
+import { RollHistory } from "./RollHistory";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
 import type { OptionTrade } from "../types";
 
@@ -10,6 +11,8 @@ export const OPTION_COLUMN_COUNT = 10;
 interface OptionTradeRowProps {
   trade: OptionTrade;
   onEdit: (clientKey: string) => void;
+  onRoll: (clientKey: string) => void;
+  onUndoRoll: (clientKey: string) => void;
 }
 
 function shortDate(iso: string): string {
@@ -18,7 +21,7 @@ function shortDate(iso: string): string {
   return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
+export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTradeRowProps) {
   const [expanded, setExpanded] = useState(false);
   const isOpen = trade.status === "open";
   const contract = `${trade.ticker} ${trade.strike} ${trade.option_type === "call" ? "C" : "P"}`;
@@ -39,8 +42,8 @@ export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
     ["Expiration", trade.expiration_date],
     ["Entry value", fmtUSD(trade.entry_value)],
     ["Buy price (first premium)", fmtUSD(trade.buy_price)],
-    ["Fees", fmtUSD(trade.fees)],
-    ["Roll credit", fmtUSD(trade.rolls_credit)],
+    ["Fees", fmtUSD(trade.total_fees)],
+    ["Roll credit", fmtUSD(trade.total_rolls_credit)],
     ["Latest leg P/L", fmtPL(trade.pl_open)],
     ["ROI", fmtPct(trade.roi)],
     ["Buying power", fmtUSD(trade.buying_power)],
@@ -95,9 +98,26 @@ export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
           {fmtPct(trade.pct_pl)}
         </TableCell>
         <TableCell className="py-2 pr-5 pl-1 text-center">
-          <Button type="button" variant="outline" size="xs" onClick={() => onEdit(trade.clientKey)}>
-            Edit
-          </Button>
+          <div className="flex justify-end gap-1">
+            {isOpen && trade.direction === "short" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onRoll(trade.clientKey)}
+              >
+                Roll
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => onEdit(trade.clientKey)}
+            >
+              Edit
+            </Button>
+          </div>
         </TableCell>
       </TableRow>
       {expanded && (
@@ -111,6 +131,9 @@ export function OptionTradeRow({ trade, onEdit }: OptionTradeRowProps) {
                 </div>
               ))}
             </dl>
+            {trade.rolls.length > 0 && (
+              <RollHistory trade={trade} onUndo={() => onUndoRoll(trade.clientKey)} />
+            )}
           </TableCell>
         </TableRow>
       )}

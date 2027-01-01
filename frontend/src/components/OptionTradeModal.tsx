@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { localToday } from "../lib/utils";
 import type { OptionTradeFields, TradeStatus } from "../types";
 
 const emptyForm = {
@@ -28,12 +29,6 @@ const emptyForm = {
 const ORIGINS = ["Sunil", "Adam", "Bang"];
 const STRATEGIES = ["CSP", "Covered Call", "Long Put", "Long Call"];
 const OTHER = "__other__";
-
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 // Most trades are cash-secured puts, so a new one starts there.
 function newTradeForm(): typeof emptyForm {
@@ -434,7 +429,7 @@ export function OptionTradeModal({
                   {numberField("fees", "Fees")}
                 </div>
                 <div className="modal-field-row">
-                  {numberField("rolls_credit", "Roll Credit (negative if paid)")}
+                  {numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
                 </div>
               </fieldset>
 

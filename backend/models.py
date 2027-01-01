@@ -36,3 +36,29 @@ class OptionTrade(SQLModel, table=True):
     status: str = Field(default="open")
     close_date: str = Field(default="")
     close_price: Optional[float] = Field(default=None)
+
+
+class OptionRoll(SQLModel, table=True):
+    """One roll of a short option: the old leg ends and a new one is sold.
+
+    Prices are per share. An assigned roll has share_sale_price (the shares were
+    bought at old_strike and sold); otherwise buyback_price is set. The old_*
+    fields let the latest roll be undone.
+    """
+
+    __tablename__ = "option_rolls"  # type: ignore[assignment]
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    trade_id: int = Field(index=True)
+    roll_date: str
+    assigned: bool = Field(default=False)
+    contracts: float
+    old_strike: float
+    old_expiration: str
+    old_premium: float
+    buyback_price: Optional[float] = Field(default=None)
+    share_sale_price: Optional[float] = Field(default=None)
+    new_strike: float
+    new_expiration: str
+    new_premium: float
+    fees: float = Field(default=0.0)
