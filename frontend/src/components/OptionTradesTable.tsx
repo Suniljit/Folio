@@ -8,6 +8,8 @@ interface OptionTradesTableProps {
   optionTrades: OptionTrade[];
   ibkrConnected: boolean;
   onEdit: (clientKey: string) => void;
+  onRoll: (clientKey: string) => void;
+  onUndoRoll: (clientKey: string) => void;
   onAddOpen: () => void;
 }
 
@@ -21,7 +23,7 @@ const filters: { id: Filter; label: string }[] = [
 
 const columns = ["Position", "Origin", "DTE", "Qty", "Entry", "Now", "Total P/L", "Leg %", ""];
 
-const columnWidths = ["28%", "10%", "10%", "6%", "10%", "10%", "11%", "9%", "6%"];
+const columnWidths = ["24%", "9%", "9%", "5%", "10%", "10%", "11%", "9%", "13%"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";
@@ -30,6 +32,8 @@ export function OptionTradesTable({
   optionTrades,
   ibkrConnected,
   onEdit,
+  onRoll,
+  onUndoRoll,
   onAddOpen,
 }: OptionTradesTableProps) {
   const [filter, setFilter] = useState<Filter>("open");
@@ -81,7 +85,13 @@ export function OptionTradesTable({
           </TableHeader>
           <TableBody>
             {visible.map((t) => (
-              <OptionTradeRow key={t.clientKey} trade={t} onEdit={onEdit} />
+              <OptionTradeRow
+                key={t.clientKey}
+                trade={t}
+                onEdit={onEdit}
+                onRoll={onRoll}
+                onUndoRoll={onUndoRoll}
+              />
             ))}
             {visible.length === 0 && (
               <TableRow className="hover:bg-transparent">

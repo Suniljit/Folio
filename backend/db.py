@@ -5,7 +5,7 @@ from alembic import command
 from alembic.config import Config
 from sqlmodel import Session, create_engine, select
 
-from backend.models import Holding, OptionTrade
+from backend.models import Holding, OptionRoll, OptionTrade
 
 _data_dir = os.environ.get("FOLIO_DATA_DIR")
 DB_PATH = (
@@ -108,6 +108,51 @@ def delete_option_trade(trade_id: int) -> bool:
         existing = session.get(OptionTrade, trade_id)
         if existing is None:
             return False
+        for roll in session.exec(select(OptionRoll).where(OptionRoll.trade_id == trade_id)):
+            session.delete(roll)
         session.delete(existing)
         session.commit()
         return True
+
+
+def get_option_trade(trade_id: int) -> OptionTrade | None:
+    with Session(engine) as session:
+        return session.get(OptionTrade, trade_id)
+
+
+def get_option_rolls(trade_id: int | None = None) -> list[OptionRoll]:
+    """Rolls in the order they were recorded, for one trade or for all."""
+    query = select(OptionRoll).order_by("id")
+    if trade_id is not None:
+        query = query.where(OptionRoll.trade_id == trade_id)
+    with Session(engine) as session:
+        return list(session.exec(query).all())
+
+
+def add_option_roll(roll: OptionRoll) -> OptionTrade:
+    """Save a roll and move its trade on to the new leg, together."""
+    with Session(engine) as session:
+        trade = session.get_one(OptionTrade, roll.trade_id)
+        trade.strike = roll.new_strike
+        trade.expiration_date = roll.new_expiration
+        trade.entry_price = roll.new_premium
+        session.add(roll)
+        session.add(trade)
+        session.commit()
+        session.refresh(trade)
+        return trade
+
+
+def undo_option_roll(roll_id: int) -> OptionTrade:
+    """Delete a roll and put its trade back on the leg it replaced."""
+    with Session(engine) as session:
+        roll = session.get_one(OptionRoll, roll_id)
+        trade = session.get_one(OptionTrade, roll.trade_id)
+        trade.strike = roll.old_strike
+        trade.expiration_date = roll.old_expiration
+        trade.entry_price = roll.old_premium
+        session.delete(roll)
+        session.add(trade)
+        session.commit()
+        session.refresh(trade)
+        return trade

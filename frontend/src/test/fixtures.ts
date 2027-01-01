@@ -46,6 +46,9 @@ export function makeOptionTrade(overrides: Partial<OptionTrade> = {}): OptionTra
     pct_pl: 0.12,
     total_pl: 74.3,
     roi: 0.026,
+    rolls: [],
+    total_rolls_credit: 0,
+    total_fees: 0.7,
     ...overrides,
   };
 }
