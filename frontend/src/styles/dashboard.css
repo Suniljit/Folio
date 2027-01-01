@@ -165,7 +165,7 @@
 .trade-filters {
   display: flex;
   gap: 6px;
-  margin-bottom: -14px;
+  margin-bottom: -10px;
 }
 
 .trade-filter {
@@ -210,25 +210,6 @@
   color: var(--color-warning);
 }
 
-.trade-details {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin: 0;
-}
-
-.trade-details dt {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-muted);
-}
-
-.trade-details dd {
-  margin: 2px 0 0;
-  font-variant-numeric: tabular-nums;
-}
-
 .roll-history {
   margin-top: 12px;
   font-size: 13px;
@@ -243,8 +224,8 @@
 
 .roll-history li {
   display: grid;
-  grid-template-columns: 90px 1fr auto;
-  gap: 12px;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
   padding: 4px 0;
   white-space: normal;
 }
@@ -392,4 +373,94 @@
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
+}
+
+.options-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+
+.summary-strip > div {
+  padding: 12px 18px;
+  border-right: 1px solid var(--color-line);
+}
+
+.summary-strip > div:last-child {
+  border-right: none;
+}
+
+.summary-strip dt {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.summary-strip dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-strip dd:not(.refresh-caption) {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.trade-panel {
+  position: sticky;
+  top: 56px;
+  flex: none;
+  width: 330px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-line);
+}
+
+.trade-panel > * {
+  flex-shrink: 0;
+}
+
+.panel-section {
+  border-top: 1px solid var(--color-line);
+  padding-top: 12px;
+}
+
+.panel-section h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+.panel-section dl {
+  margin: 0;
+}
+
+.panel-section dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+.panel-section dt {
+  color: var(--color-muted);
+}
+
+.panel-section dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }

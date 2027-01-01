@@ -12,6 +12,7 @@ const mockedCreateHolding = vi.mocked(api.createHolding);
 const mockedUpdateHolding = vi.mocked(api.updateHolding);
 const mockedDeleteHolding = vi.mocked(api.deleteHolding);
 const mockedGetOptionTrades = vi.mocked(api.getOptionTrades);
+const mockedUpdateOptionTrade = vi.mocked(api.updateOptionTrade);
 const mockedCreateOptionTrade = vi.mocked(api.createOptionTrade);
 const mockedDeleteOptionTrade = vi.mocked(api.deleteOptionTrade);
 
@@ -84,6 +85,9 @@ function tradeRow(
     rolls: [],
     total_rolls_credit: 0,
     total_fees: 0.7,
+    pct_of_premium: 0.119,
+    breakeven: 188.76,
+    strike_distance: 0.031,
     ...overrides,
   };
 }
@@ -248,7 +252,7 @@ describe("App", () => {
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
-    await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
+    await user.click(screen.getByRole("button", { name: /new trade/i }));
     await user.selectOptions(screen.getByLabelText("Origin"), "Adam");
     await user.type(screen.getByLabelText("Ticker"), "msft");
     await fillRequiredTradeFields(user);
@@ -266,8 +270,8 @@ describe("App", () => {
 
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Options" }));
-    await screen.findByText("NVDA 195 P");
-    await user.click(screen.getByRole("button", { name: /edit/i }));
+    await user.click(await screen.findByText("NVDA 195 P"));
+    await user.click(screen.getByRole("button", { name: "Edit details" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
@@ -284,7 +288,7 @@ describe("App", () => {
     await screen.findByText("AAPL");
     await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
-    await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
+    await user.click(screen.getByRole("button", { name: /new trade/i }));
 
     mockedGetHoldings.mockClear();
     mockedGetOptionTrades.mockClear();
@@ -342,7 +346,7 @@ describe("App smoothness", () => {
   const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) =>
     user.click(screen.getByRole("button", { name }));
 
-  it("keeps the trades filter and opened rows across tabs", async () => {
+  it("keeps the trades filter and selected trade across tabs", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openTab(user, "Options");
@@ -393,5 +397,64 @@ describe("App smoothness", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't delete");
     expect(screen.getByText("Delete Holding")).toBeInTheDocument();
+  });
+});
+
+describe("App one-click actions", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mockedGetHoldings.mockResolvedValue(response());
+    mockedGetOptionTrades.mockResolvedValue({
+      option_trades: [tradeRow({ expiration_date: "2020-01-17", remaining_dte: -3 })],
+      ibkr_connected: true,
+    });
+  });
+
+  async function openPanel(user: ReturnType<typeof userEvent.setup>) {
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(await screen.findByText("NVDA 195 P"));
+  }
+
+  it("closes a position with the buyback price", async () => {
+    const user = userEvent.setup();
+    mockedUpdateOptionTrade.mockResolvedValue(tradeRow({ status: "closed", close_price: 1.2 }));
+    await openPanel(user);
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.type(screen.getByLabelText("Buyback price (per share)"), "1.2");
+    await user.type(screen.getByLabelText("Closing fees"), "0.65{Enter}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mockedUpdateOptionTrade).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        status: "closed",
+        close_price: 1.2,
+        fees: Math.round((tradeRow().fees + 0.65) * 100) / 100,
+      }),
+    );
+  });
+
+  it("marks a position expired and can undo it", async () => {
+    const user = userEvent.setup();
+    mockedUpdateOptionTrade
+      .mockResolvedValueOnce(tradeRow({ status: "expired", close_date: "2020-01-17" }))
+      .mockResolvedValueOnce(tradeRow());
+    await openPanel(user);
+
+    await user.click(screen.getByRole("button", { name: "Expired" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+
+    expect(mockedUpdateOptionTrade).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      expect.objectContaining({ status: "expired", close_date: "2020-01-17" }),
+    );
+    expect(mockedUpdateOptionTrade).toHaveBeenNthCalledWith(
+      2,
+      expect.anything(),
+      expect.objectContaining({ status: "open" }),
+    );
   });
 });

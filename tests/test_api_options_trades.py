@@ -340,3 +340,22 @@ def test_finished_trades_have_no_flags(client):
 
     assert row["flags"] == []
     assert row["extrinsic_value"] is None
+
+
+def test_sold_put_reports_breakeven_and_share_of_premium(client):
+    quote = AsyncMock(return_value=OptionQuote(price=8.0, underlying_price=105.0))
+    with patch("backend.api.options_trades.fetch_option_quote", new=quote):
+        row = client.post("/api/options-trades", json=valid_trade()).json()
+
+    # $625 premium + $2 roll credit - $1 fees, over 100 shares, below the strike.
+    assert row["breakeven"] == pytest.approx(100 - 6.26)
+    assert row["pct_of_premium"] == pytest.approx(row["total_pl"] / 627.0)
+    assert row["strike_distance"] == pytest.approx(0.05)
+
+
+def test_bought_option_has_no_breakeven(client):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
+        row = client.post("/api/options-trades", json=valid_trade(direction="long")).json()
+
+    assert row["breakeven"] is None
+    assert row["pct_of_premium"] == pytest.approx(row["total_pl"] / 625.0)
