@@ -150,3 +150,37 @@ export interface ImportResult {
   created: number;
   updated: number;
 }
+
+export interface TickerExposure {
+  ticker: string;
+  shares_value: number | null;
+  put_obligation: number;
+  buying_power: number;
+  exposure: number | null;
+  share_of_total: number | null;
+}
+
+export interface ExposureResponse {
+  tickers: TickerExposure[];
+  // Leaves out the tickers listed in unpriced_tickers.
+  total_exposure: number;
+  total_put_obligation: number;
+  total_buying_power: number;
+  unpriced_tickers: string[];
+}
+
+export interface PremiumMonth {
+  month: string; // YYYY-MM
+  by_ticker: Record<string, number>;
+  total: number;
+}
+
+export interface PremiumResponse {
+  tickers: string[];
+  months: PremiumMonth[];
+  // Roll credit typed in by hand on a trade, which has no date.
+  undated: Record<string, number>;
+  undated_total: number;
+  totals_by_ticker: Record<string, number>;
+  total: number;
+}

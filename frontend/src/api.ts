@@ -1,4 +1,6 @@
 import type {
+  ExposureResponse,
+  PremiumResponse,
   Holding,
   HoldingsResponse,
   IbkrSettings,
@@ -125,6 +127,12 @@ export async function saveIbkrSettings(fields: IbkrSettingsFields): Promise<Ibkr
   return res.json();
 }
 
+export async function getExposure(): Promise<ExposureResponse> {
+  const res = await fetch("/api/insights/exposure");
+  if (!res.ok) throw new Error(`GET /api/insights/exposure failed: ${res.status}`);
+  return res.json();
+}
+
 export async function createOptionRoll(
   tradeId: number,
   fields: OptionRollFields,
@@ -165,4 +173,10 @@ export function previewIbkrImport(startDate: string): Promise<ImportPreview> {
 
 export function runIbkrImport(keys: string[], origin: string): Promise<ImportResult> {
   return postImport("", { keys, origin });
+}
+
+export async function getPremium(): Promise<PremiumResponse> {
+  const res = await fetch("/api/insights/premium");
+  if (!res.ok) throw new Error(`GET /api/insights/premium failed: ${res.status}`);
+  return res.json();
 }

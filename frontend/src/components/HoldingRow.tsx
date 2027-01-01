@@ -11,7 +11,9 @@ interface HoldingRowProps {
 export function HoldingRow({ holding, onEdit }: HoldingRowProps) {
   return (
     <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
-      <TableCell className="py-2 pr-1 pl-5">{holding.company_name}</TableCell>
+      <TableCell className="truncate py-2 pr-1 pl-5" title={holding.company_name}>
+        {holding.company_name}
+      </TableCell>
       <TableCell className="px-1 py-2">{holding.ticker}</TableCell>
       <TableCell className="px-1 py-2">{holding.shares_owned}</TableCell>
       <TableCell className="px-1 py-2">{fmtUSD(holding.avg_price)}</TableCell>

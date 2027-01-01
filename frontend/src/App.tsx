@@ -15,6 +15,7 @@ import {
 import { DashboardView } from "./components/DashboardView";
 import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
+import { IncomeView } from "./components/IncomeView";
 import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable } from "./components/OptionTradesTable";
 import { PageHeader } from "./components/PageHeader";
@@ -73,6 +74,9 @@ export default function App() {
   });
   const [optionTrades, setOptionTrades] = useState<OptionTrade[]>([]);
   const [ibkrConnected, setIbkrConnected] = useState(true);
+  const [holdingsLoaded, setHoldingsLoaded] = useState(false);
+  const [tradesLoaded, setTradesLoaded] = useState(false);
+  const [failed, setFailed] = useState({ holdings: false, trades: false });
   const [modal, setModal] = useState<ModalState>(null);
   const [rollingKey, setRollingKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("dashboard");
@@ -93,13 +97,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    getHoldings().then(applyResponse);
-    getOptionTrades().then(applyOptionTradesResponse);
+    const refresh = () => {
+      getHoldings().then(
+        (response) => {
+          applyResponse(response);
+          setHoldingsLoaded(true);
+          setFailed((f) => ({ ...f, holdings: false }));
+        },
+        () => setFailed((f) => ({ ...f, holdings: true })),
+      );
+      getOptionTrades().then(
+        (response) => {
+          applyOptionTradesResponse(response);
+          setTradesLoaded(true);
+          setFailed((f) => ({ ...f, trades: false }));
+        },
+        () => setFailed((f) => ({ ...f, trades: true })),
+      );
+    };
+    refresh();
 
     const interval = window.setInterval(() => {
-      if (modalOpenRef.current) return;
-      getHoldings().then(applyResponse);
-      getOptionTrades().then(applyOptionTradesResponse);
+      if (!modalOpenRef.current) refresh();
     }, REFRESH_INTERVAL_MS);
 
     return () => window.clearInterval(interval);
@@ -204,10 +223,28 @@ export default function App() {
     }
   };
 
+  // Never show totals before the data behind them has arrived: they would read as $0.
+  const needsHoldings = tab !== "trades";
+  const needsTrades = tab !== "holdings";
+  const ready = (!needsHoldings || holdingsLoaded) && (!needsTrades || tradesLoaded);
+  const loadFailed = (needsHoldings && failed.holdings) || (needsTrades && failed.trades);
+
   return (
     <div className="page">
       <div className="dashboard">
-        {tab === "dashboard" ? (
+        {loadFailed && (
+          <div role="alert" className="load-error mx-[38px] mt-[20px]">
+            {ready
+              ? "Couldn't refresh. Showing the last loaded figures; trying again every 30s."
+              : "Couldn't load your data. Trying again every 30s."}
+          </div>
+        )}
+        {!ready ? (
+          <div className="dashboard-body dashboard-body-with-dock">
+            <PageHeader />
+            {!loadFailed && <div className="refresh-caption">Loading…</div>}
+          </div>
+        ) : tab === "dashboard" ? (
           <div className="dashboard-body dashboard-body-with-dock">
             <DashboardView totals={totals} holdings={holdings} optionTrades={optionTrades} />
           </div>
@@ -229,6 +266,11 @@ export default function App() {
           <div className="dashboard-body dashboard-body-with-dock">
             <PageHeader />
             <SettingsView />
+          </div>
+        ) : tab === "income" ? (
+          <div className="dashboard-body dashboard-body-with-dock">
+            <PageHeader />
+            <IncomeView />
           </div>
         ) : (
           <div className="dashboard-body dashboard-body-with-dock">

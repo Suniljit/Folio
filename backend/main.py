@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api.holdings import router as holdings_router
 from backend.api.ibkr_import import router as ibkr_import_router
+from backend.api.insights import router as insights_router
 from backend.api.options_trades import router as options_trades_router
 from backend.api.settings import router as settings_router
 from backend.db import init_db
@@ -44,6 +45,9 @@ def validation_error(request: Request, exc: RequestValidationError) -> JSONRespo
     # Leave out the submitted values, which can include the IBKR token.
     errors = [{k: e[k] for k in ("type", "loc", "msg")} for e in exc.errors()]
     return JSONResponse(status_code=422, content={"detail": errors})
+
+
+app.include_router(insights_router)
 
 
 @app.get("/health")
