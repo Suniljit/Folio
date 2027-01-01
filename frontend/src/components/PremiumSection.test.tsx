@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import { PremiumSection } from "./PremiumSection";
@@ -21,5 +22,9 @@ describe("PremiumSection", () => {
     expect(await screen.findByText("Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("Undated")).toBeInTheDocument();
     expect(screen.getAllByText("+$574.00")).toHaveLength(2);
+
+    await userEvent.selectOptions(screen.getByLabelText("Ticker"), "NVDA");
+
+    expect(screen.queryByRole("list", { name: "Premium by ticker" })).not.toBeInTheDocument();
   });
 });

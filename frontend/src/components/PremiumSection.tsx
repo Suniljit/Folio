@@ -2,57 +2,53 @@ import { useEffect, useState } from "react";
 import { getPremium } from "../api";
 import { fmtPL, plClass } from "../format";
 import type { PremiumResponse } from "../types";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 const REFRESH_INTERVAL_MS = 30_000;
-
-const headerClass =
-  "h-auto px-3 py-3.5 text-right text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 first:text-left last:pr-5";
-
-const cellClass = "cell-computed px-3 py-2 text-right last:pr-5";
 
 function monthLabel(month: string): string {
   const [year, m] = month.split("-").map(Number);
   return new Date(year, m - 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
-function PremiumRow({
-  label,
-  tickers,
-  values,
-  total,
-  strong,
-}: {
+interface Bar {
   label: string;
-  tickers: string[];
-  values: Record<string, number>;
-  total: number;
-  strong?: boolean;
-}) {
+  value: number;
+}
+
+// Each bar is drawn against the largest amount in its own list; a loss is red.
+function BarList({ title, rows, total }: { title: string; rows: Bar[]; total?: number }) {
+  const largest = Math.max(...rows.map((row) => Math.abs(row.value)), 1);
   return (
-    <TableRow
-      className={`border-b-[var(--row-separator)] hover:bg-transparent ${strong ? "font-semibold" : ""}`}
-    >
-      <TableCell className="py-2 pr-3 pl-5">{label}</TableCell>
-      {tickers.map((ticker) => {
-        const value = values[ticker];
-        return (
-          <TableCell
-            key={ticker}
-            className={`${cellClass} ${value === undefined ? "" : plClass(value)}`}
-          >
-            {value === undefined ? "-" : fmtPL(value)}
-          </TableCell>
-        );
-      })}
-      <TableCell className={`${cellClass} ${plClass(total)}`}>{fmtPL(total)}</TableCell>
-    </TableRow>
+    <div className="holdings-panel">
+      <ul className="bar-list" aria-label={title}>
+        {rows.map((row) => (
+          <li key={row.label}>
+            <span>{row.label}</span>
+            <span aria-hidden="true">
+              <span
+                className={`bar ${row.value < 0 ? "bar-loss" : ""}`}
+                style={{ width: `${(Math.abs(row.value) / largest) * 100}%` }}
+              />
+            </span>
+            <span className={plClass(row.value)}>{fmtPL(row.value)}</span>
+          </li>
+        ))}
+        {total !== undefined && (
+          <li className="font-semibold">
+            <span>Total</span>
+            <span />
+            <span className={plClass(total)}>{fmtPL(total)}</span>
+          </li>
+        )}
+      </ul>
+    </div>
   );
 }
 
 export function PremiumSection() {
   const [data, setData] = useState<PremiumResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [ticker, setTicker] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -75,59 +71,59 @@ export function PremiumSection() {
 
   const hasUndated = data !== null && Object.keys(data.undated).length > 0;
 
+  // One ticker's amounts, or everything when none is picked.
+  const amount = (values: Record<string, number>, total: number) =>
+    ticker ? (values[ticker] ?? 0) : total;
+
+  const months = data
+    ? [
+        ...data.months.map((row) => ({
+          label: monthLabel(row.month),
+          value: amount(row.by_ticker, row.total),
+        })),
+        ...(hasUndated
+          ? [{ label: "Undated", value: amount(data.undated, data.undated_total) }]
+          : []),
+      ]
+    : [];
+
   return (
     <div className="dashboard-section">
-      <span className="dashboard-section-label">Premium income by month and ticker</span>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="dashboard-section-label">Premium income</h2>
+        {data && data.tickers.length > 0 && (
+          <select
+            aria-label="Ticker"
+            className="modal-input !w-auto !py-1"
+            value={ticker}
+            onChange={(e) => setTicker(e.target.value)}
+          >
+            <option value="">All tickers</option>
+            {data.tickers.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
+      </div>
       {failed && <span className="refresh-caption">Could not load premium income.</span>}
-      {data && (
+      {data && data.tickers.length === 0 && (
+        <span className="refresh-caption">No option trades yet.</span>
+      )}
+      {data && data.tickers.length > 0 && (
         <>
-          <div className="holdings-panel">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
-                  {["Month", ...data.tickers, "Total"].map((label) => (
-                    <TableHead key={label} className={headerClass}>
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.months.map((row) => (
-                  <PremiumRow
-                    key={row.month}
-                    label={monthLabel(row.month)}
-                    tickers={data.tickers}
-                    values={row.by_ticker}
-                    total={row.total}
-                  />
-                ))}
-                {hasUndated && (
-                  <PremiumRow
-                    label="Undated"
-                    tickers={data.tickers}
-                    values={data.undated}
-                    total={data.undated_total}
-                  />
-                )}
-                {data.tickers.length === 0 ? (
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={2} className="cell-computed px-5 py-4">
-                      No option trades yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  <PremiumRow
-                    label="Total"
-                    tickers={data.tickers}
-                    values={data.totals_by_ticker}
-                    total={data.total}
-                    strong
-                  />
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <BarList
+            title="Premium by month"
+            rows={months}
+            total={amount(data.totals_by_ticker, data.total)}
+          />
+          {!ticker && (
+            <BarList
+              title="Premium by ticker"
+              rows={Object.entries(data.totals_by_ticker)
+                .map(([label, value]) => ({ label, value }))
+                .sort((a, b) => b.value - a.value)}
+            />
+          )}
           <span className="refresh-caption">
             Premium received minus buybacks, closing costs and fees. Gains and losses on assigned
             shares are not included.

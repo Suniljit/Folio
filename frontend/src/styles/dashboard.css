@@ -486,3 +486,53 @@
 .action-list .trade-flags {
   margin-top: 0;
 }
+
+.income-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.bar-list {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-list li {
+  display: grid;
+  grid-template-columns: 80px 1fr 100px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 16px;
+}
+
+.bar-list li > :last-child {
+  text-align: right;
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--color-brand);
+}
+
+.bar-loss {
+  background: var(--color-negative);
+}
+
+.dashboard-section .trade-filters {
+  margin-bottom: 0;
+}
+
+/* Both column headings sit level, with or without the ticker filter. */
+.income-columns .dashboard-section > :first-child {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}

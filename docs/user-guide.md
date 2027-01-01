@@ -99,7 +99,7 @@ When you click **Assigned** on a sold put, Folio asks what you sold the shares f
 
 ## Premium income by month and ticker
 
-The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
+The Income tab shows the net option premium by month and by ticker (pick a ticker to see its months): premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
 
 - Gains or losses on assigned shares are not included.
 - A long option counts as money paid, so it lowers the figure.

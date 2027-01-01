@@ -6,8 +6,10 @@ export function IncomeView() {
   return (
     <>
       <ResultsSection />
-      <PremiumSection />
-      <ExposureSection />
+      <div className="income-columns">
+        <PremiumSection />
+        <ExposureSection />
+      </div>
     </>
   );
 }
