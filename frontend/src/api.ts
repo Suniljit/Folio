@@ -3,6 +3,8 @@ import type {
   HoldingsResponse,
   IbkrSettings,
   IbkrSettingsFields,
+  ImportPreview,
+  ImportResult,
   OptionTrade,
   OptionRollFields,
   OptionTradeFields,
@@ -143,4 +145,24 @@ export async function undoOptionRoll(
   const res = await fetch(`/api/options-trades/${tradeId}/rolls/${rollId}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`Undo roll failed: ${res.status}`);
   return res.json();
+}
+
+async function postImport<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`/api/import/ibkr${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  // These carry a message written for the user.
+  if ([409, 502, 503].includes(res.status)) throw new Error((await res.json()).detail);
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
+}
+
+export function previewIbkrImport(startDate: string): Promise<ImportPreview> {
+  return postImport("/preview", { start_date: startDate });
+}
+
+export function runIbkrImport(keys: string[], origin: string): Promise<ImportResult> {
+  return postImport("", { keys, origin });
 }

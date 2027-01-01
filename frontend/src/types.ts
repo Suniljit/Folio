@@ -123,3 +123,30 @@ export type IbkrSettingsFields = Pick<
   // null keeps the saved token, "" removes it.
   flex_token: string | null;
 };
+
+export interface ImportCandidate {
+  key: string;
+  action: "new" | "update" | "imported" | "review";
+  possible_duplicate: boolean;
+  ticker: string;
+  option_type: string;
+  direction: string;
+  strike: number;
+  expiration_date: string;
+  open_date: string;
+  contracts: number;
+  buy_price: number;
+  status: TradeStatus;
+  roll_count: number;
+}
+
+export interface ImportPreview {
+  trades: ImportCandidate[];
+  warnings: string[];
+  end_date: string;
+}
+
+export interface ImportResult {
+  created: number;
+  updated: number;
+}

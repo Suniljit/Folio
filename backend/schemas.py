@@ -434,3 +434,53 @@ class IbkrSettingsOut(BaseModel):
     flex_query_id: str
     has_flex_token: bool
     secure_storage: bool
+
+
+class ImportPreviewIn(BaseModel):
+    start_date: str
+
+    @field_validator("start_date")
+    @classmethod
+    def validate_start_date(cls, v: str) -> str:
+        v = _require_date(v, "Start date")
+        earliest = date(date.today().year - 4, 1, 1)
+        if date.fromisoformat(v) < earliest:
+            raise ValueError(f"IBKR statements go back to {earliest} at most")
+        return v
+
+
+class ImportCandidate(BaseModel):
+    key: str
+    action: str  # "new", "update", "imported" or "review"
+    possible_duplicate: bool
+    ticker: str
+    option_type: str
+    direction: str
+    strike: float
+    expiration_date: str
+    open_date: str
+    contracts: float
+    buy_price: float
+    status: str
+    roll_count: int
+
+
+class ImportPreview(BaseModel):
+    trades: list[ImportCandidate]
+    warnings: list[str]
+    end_date: str
+
+
+class ImportIn(BaseModel):
+    keys: list[str]
+    origin: str
+
+    @field_validator("origin")
+    @classmethod
+    def validate_origin(cls, v: str) -> str:
+        return _require_non_empty(v, "Origin")
+
+
+class ImportOut(BaseModel):
+    created: int
+    updated: int

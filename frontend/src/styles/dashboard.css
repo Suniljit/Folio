@@ -110,6 +110,14 @@
   max-width: 560px;
 }
 
+.import-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
 .modal-fields {
   display: flex;
   flex-direction: column;

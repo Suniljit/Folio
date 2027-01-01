@@ -243,6 +243,7 @@ export default function App() {
               onRoll={setRollingKey}
               onUndoRoll={handleUndoRoll}
               onAddOpen={() => setModal({ mode: "add", kind: "trade" })}
+              onImported={() => getOptionTrades().then(applyOptionTradesResponse)}
             />
           </div>
         )}

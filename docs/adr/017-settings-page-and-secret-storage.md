@@ -16,3 +16,6 @@ The IBKR connection was configured with environment variables. An app opened fro
 - Other programs running as the same user can still call the local API, as they can already read `portfolio.db`. They cannot read the token back through it.
 - macOS may ask to allow Keychain access again after the app is rebuilt, because the build is not code signed.
 - The database itself is not encrypted.
+
+## Trade import
+TWS API executions only cover the current day (up to 7 days with the TWS Trade Log), so import uses the Flex Web Service, which serves up to 365 days per request. The preview is held in memory and only the ticked rows are saved. `ibkr_imports` records the execution ids behind each trade so a later import adds nothing twice.

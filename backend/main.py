@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.holdings import router as holdings_router
+from backend.api.ibkr_import import router as ibkr_import_router
 from backend.api.options_trades import router as options_trades_router
 from backend.api.settings import router as settings_router
 from backend.db import init_db
@@ -35,6 +36,7 @@ app.add_middleware(
 app.include_router(holdings_router)
 app.include_router(options_trades_router)
 app.include_router(settings_router)
+app.include_router(ibkr_import_router)
 
 
 @app.exception_handler(RequestValidationError)

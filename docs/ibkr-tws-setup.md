@@ -50,3 +50,28 @@ The values are saved in `settings.json` next to `portfolio.db`. The `FOLIO_IBKR_
 | Connects, but errors mention market data permissions | OPRA options subscription not active, or the Market Data API Acknowledgement form hasn't been signed in Account Management |
 | Works, then stops later in the day | TWS auto-logged off — reopen and log back in |
 | TWS pops up "An API client is attempting to send a request that needs API write access" | Expected on first connect if you've previously clicked through it — Folio connects read-only (it never places or manages orders) and should not need write access. If this recurs, confirm you're on an up-to-date `ib_async` version and that no other write-requiring API client shares your client ID |
+
+---
+
+# Importing trades (Flex Web Service)
+
+Import reads your history through IBKR's Flex Web Service. TWS does not need to be running.
+
+## One-time setup
+
+1. In Client Portal, open **Performance & Reports → Flex Queries**.
+2. Create an **Activity Flex Query**. Add the **Trades** section at the **Execution** level, select all its fields, set the format to **XML** and the date format to **yyyyMMdd**. Note the **Query ID**.
+3. On the same page, open **Flex Web Service Configuration**, turn it on and generate a token. The default expiry is short (6 hours), so pick a longer one. Generating a new token cancels the old one.
+4. Enter the token and query ID in Folio's **Settings** tab. The token is stored in the macOS Keychain.
+
+## Importing
+
+On the Trades tab, click **Import from IBKR**, choose the start date and origin, and **Fetch trades**. Nothing is saved until you click **Import**.
+
+- Trades are available up to yesterday, and back to 1 January four years ago at most. Each request covers up to 365 days, so Folio asks once per year of history.
+- Start early enough to include the opening of every position, otherwise its closing trade is left out and listed as a warning.
+- A buyback and a new sale of the same kind and size on the same day become one rolled trade. An assigned put whose shares are sold on the day the next put is sold becomes an assigned roll.
+- Buying power is filled in as strike × 100 × contracts, and strategy from the type and direction. Edit them afterwards if needed.
+- Importing again adds only what is new. Updating an imported trade keeps its origin, strategy and buying power but replaces its prices, fees, rolls and roll credit.
+- Rows marked "May already be in Folio" match a trade you typed in, and are left unticked.
+- Only USD options on 100 shares are imported. Stock holdings are not imported.
