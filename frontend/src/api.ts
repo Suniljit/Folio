@@ -2,6 +2,7 @@ import type {
   Holding,
   HoldingsResponse,
   OptionTrade,
+  OptionRollFields,
   OptionTradeFields,
   OptionTradesResponse,
 } from "./types";
@@ -101,4 +102,26 @@ export async function updateOptionTrade(
 export async function deleteOptionTrade(id: number): Promise<void> {
   const res = await fetch(`/api/options-trades/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`DELETE /api/options-trades/${id} failed: ${res.status}`);
+}
+
+export async function createOptionRoll(
+  tradeId: number,
+  fields: OptionRollFields,
+): Promise<Omit<OptionTrade, "clientKey">> {
+  const res = await fetch(`/api/options-trades/${tradeId}/rolls`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
+}
+
+export async function undoOptionRoll(
+  tradeId: number,
+  rollId: number,
+): Promise<Omit<OptionTrade, "clientKey">> {
+  const res = await fetch(`/api/options-trades/${tradeId}/rolls/${rollId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`Undo roll failed: ${res.status}`);
+  return res.json();
 }

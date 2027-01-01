@@ -27,6 +27,26 @@ export interface HoldingsResponse {
 
 export type TradeStatus = "open" | "closed" | "expired" | "assigned";
 
+export interface OptionRollFields {
+  roll_date: string;
+  assigned: boolean;
+  buyback_price: number | null;
+  share_sale_price: number | null;
+  new_strike: number;
+  new_expiration: string;
+  new_premium: number;
+  fees: number;
+}
+
+export interface OptionRoll extends OptionRollFields {
+  id: number;
+  contracts: number;
+  old_strike: number;
+  old_expiration: string;
+  old_premium: number;
+  net: number;
+}
+
 export interface OptionTrade {
   id: number | null;
   clientKey: string;
@@ -55,6 +75,9 @@ export interface OptionTrade {
   pct_pl: number | null;
   total_pl: number | null;
   roi: number | null;
+  rolls: OptionRoll[];
+  total_rolls_credit: number;
+  total_fees: number;
 }
 
 export type OptionTradeFields = Pick<
