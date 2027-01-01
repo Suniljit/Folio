@@ -2,7 +2,7 @@ import { AddHoldingButton } from "./AddHoldingButton";
 import { HoldingRow } from "./HoldingRow";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "./ui/table";
 import { UnpricedNote } from "./UnpricedNote";
-import { fmtPL, fmtUSD, plClass } from "../format";
+import { fmtPLWhole, fmtUSDWhole, plClass } from "../format";
 import type { Holding, Totals } from "../types";
 
 interface HoldingsTableProps {
@@ -21,11 +21,11 @@ export function HoldingsTable({ holdings, totals, onEdit, onAddOpen }: HoldingsT
   // Largest first; holdings without a price go last.
   const sorted = [...holdings].sort((a, b) => (b.market_value ?? -1) - (a.market_value ?? -1));
   const summary = [
-    { label: "Market value", value: fmtUSD(totals.market_value), tone: "" },
-    { label: "Total cost", value: fmtUSD(totals.total_cost), tone: "" },
+    { label: "Market value", value: fmtUSDWhole(totals.market_value), tone: "" },
+    { label: "Total cost", value: fmtUSDWhole(totals.total_cost), tone: "" },
     {
       label: "Unrealised P/L",
-      value: fmtPL(totals.unrealized_pl),
+      value: fmtPLWhole(totals.unrealized_pl),
       tone: plClass(totals.unrealized_pl),
     },
   ];

@@ -80,6 +80,6 @@ describe("HoldingsTable", () => {
     const tickers = screen.getAllByText(/^(BIG|SMALL)$/).map((el) => el.textContent);
     expect(tickers).toEqual(["BIG", "SMALL"]);
     expect(screen.getByText("75%")).toBeInTheDocument();
-    expect(screen.getByText("-$50.00").className).toContain("negative");
+    expect(screen.getByText("-$50").className).toContain("negative");
   });
 });
