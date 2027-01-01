@@ -31,3 +31,6 @@ The premium from the first sale (or purchase) of a position, in total dollars. I
 
 **Roll credit**:
 The net cash of all rolls after the first trade, including the latest premium and any assigned shares. Negative if money was paid.
+
+**Roll**:
+Ending the current leg and selling a new option in the same trade. Either _not assigned_ (the old option is bought back) or _assigned_ (shares bought at the strike are sold).

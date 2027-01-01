@@ -1,8 +1,10 @@
 from fastapi import APIRouter
 
 from backend.api.holdings import read_holdings
-from backend.db import get_option_trades
-from backend.schemas import ExposureResponse, TickerExposure
+from backend.db import get_option_rolls, get_option_trades
+from backend.models import OptionRoll
+from backend.rolls import cash_movements
+from backend.schemas import ExposureResponse, PremiumMonth, PremiumResponse, TickerExposure
 
 router = APIRouter(prefix="/api/insights", tags=["insights"])
 
@@ -63,4 +65,46 @@ def read_exposure() -> ExposureResponse:
         total_put_obligation=sum(put_obligation.values()),
         total_buying_power=sum(buying_power.values()),
         unpriced_tickers=sorted(unpriced),
+    )
+
+
+@router.get("/premium", response_model=PremiumResponse)
+def read_premium() -> PremiumResponse:
+    """Net option premium after fees, by the month the cash moved and by ticker.
+
+    Premium is every cash movement except the gain or loss on assigned shares.
+    """
+    rolls_by_trade: dict[int, list[OptionRoll]] = {}
+    for roll in get_option_rolls():
+        rolls_by_trade.setdefault(roll.trade_id, []).append(roll)
+
+    months: dict[str, dict[str, float]] = {}
+    undated: dict[str, float] = {}
+    totals: dict[str, float] = {}
+
+    def add(bucket: dict[str, float], ticker: str, amount: float) -> None:
+        bucket[ticker] = round(bucket.get(ticker, 0.0) + amount, 2)
+
+    for t in get_option_trades():
+        ticker = t.ticker.upper()
+        for m in cash_movements(t, rolls_by_trade.get(t.id or 0, [])):
+            if m.kind == "shares":
+                continue
+            amount = m.amount - m.fees
+            add(months.setdefault(m.date[:7], {}), ticker, amount)
+            add(totals, ticker, amount)
+        if t.rolls_credit:
+            add(undated, ticker, t.rolls_credit)
+            add(totals, ticker, t.rolls_credit)
+
+    return PremiumResponse(
+        tickers=sorted(totals),
+        months=[
+            PremiumMonth(month=month, by_ticker=row, total=round(sum(row.values()), 2))
+            for month, row in sorted(months.items(), reverse=True)
+        ],
+        undated=undated,
+        undated_total=round(sum(undated.values()), 2),
+        totals_by_ticker=totals,
+        total=round(sum(totals.values()), 2),
     )

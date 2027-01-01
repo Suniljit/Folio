@@ -259,6 +259,88 @@ class OptionTradeIn(BaseModel):
         return self
 
 
+class OptionRollIn(BaseModel):
+    """A roll of a short option. Prices are per share."""
+
+    roll_date: str
+    assigned: bool = False
+    buyback_price: float | None = None
+    share_sale_price: float | None = None
+    new_strike: float
+    new_expiration: str
+    new_premium: float
+    fees: float = 0.0
+
+    @field_validator("roll_date")
+    @classmethod
+    def validate_roll_date(cls, v: str) -> str:
+        return _require_date(v, "Roll date")
+
+    @field_validator("new_expiration")
+    @classmethod
+    def validate_new_expiration(cls, v: str) -> str:
+        return _require_date(v, "New expiration date")
+
+    @field_validator("new_strike")
+    @classmethod
+    def validate_new_strike(cls, v: float) -> float:
+        if v <= 0:
+            raise ValueError("New strike must be greater than 0")
+        return v
+
+    @field_validator("new_premium")
+    @classmethod
+    def validate_new_premium(cls, v: float) -> float:
+        if v <= 0:
+            raise ValueError("New option sell price must be greater than 0")
+        return v
+
+    @field_validator("buyback_price", "share_sale_price")
+    @classmethod
+    def validate_prices(cls, v: float | None) -> float | None:
+        if v is not None and v < 0:
+            raise ValueError("Price cannot be negative")
+        return v
+
+    @field_validator("fees")
+    @classmethod
+    def validate_fees(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("Fees cannot be negative")
+        return v
+
+    @model_validator(mode="after")
+    def validate_prices_for_kind(self) -> "OptionRollIn":
+        if self.assigned:
+            self.buyback_price = None
+            if self.share_sale_price is None:
+                raise ValueError("Stock sell price is required for an assigned roll")
+        else:
+            self.share_sale_price = None
+            if self.buyback_price is None:
+                raise ValueError("Buyback price is required")
+        if date.fromisoformat(self.new_expiration) < date.fromisoformat(self.roll_date):
+            raise ValueError("New expiration date must not be before the roll date")
+        return self
+
+
+class OptionRollOut(BaseModel):
+    id: int
+    roll_date: str
+    assigned: bool
+    contracts: float
+    old_strike: float
+    old_expiration: str
+    old_premium: float
+    buyback_price: float | None
+    share_sale_price: float | None
+    new_strike: float
+    new_expiration: str
+    new_premium: float
+    fees: float
+    net: float
+
+
 class OptionTradeOut(BaseModel):
     id: int
     origin: str
@@ -286,6 +368,9 @@ class OptionTradeOut(BaseModel):
     pct_pl: float | None
     total_pl: float | None
     roi: float | None
+    rolls: list[OptionRollOut]
+    total_rolls_credit: float
+    total_fees: float
 
 
 class OptionTradesResponse(BaseModel):
@@ -310,3 +395,20 @@ class ExposureResponse(BaseModel):
     total_put_obligation: float
     total_buying_power: float
     unpriced_tickers: list[str]
+
+
+class PremiumMonth(BaseModel):
+    month: str
+    by_ticker: dict[str, float]
+    total: float
+
+
+class PremiumResponse(BaseModel):
+    """undated is hand-entered roll credit; it is part of totals_by_ticker and total."""
+
+    tickers: list[str]
+    months: list[PremiumMonth]
+    undated: dict[str, float]
+    undated_total: float
+    totals_by_ticker: dict[str, float]
+    total: float

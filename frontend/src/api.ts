@@ -1,8 +1,10 @@
 import type {
   ExposureResponse,
+  PremiumResponse,
   Holding,
   HoldingsResponse,
   OptionTrade,
+  OptionRollFields,
   OptionTradeFields,
   OptionTradesResponse,
 } from "./types";
@@ -107,5 +109,33 @@ export async function deleteOptionTrade(id: number): Promise<void> {
 export async function getExposure(): Promise<ExposureResponse> {
   const res = await fetch("/api/insights/exposure");
   if (!res.ok) throw new Error(`GET /api/insights/exposure failed: ${res.status}`);
+  return res.json();
+}
+
+export async function createOptionRoll(
+  tradeId: number,
+  fields: OptionRollFields,
+): Promise<Omit<OptionTrade, "clientKey">> {
+  const res = await fetch(`/api/options-trades/${tradeId}/rolls`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
+}
+
+export async function undoOptionRoll(
+  tradeId: number,
+  rollId: number,
+): Promise<Omit<OptionTrade, "clientKey">> {
+  const res = await fetch(`/api/options-trades/${tradeId}/rolls/${rollId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`Undo roll failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getPremium(): Promise<PremiumResponse> {
+  const res = await fetch("/api/insights/premium");
+  if (!res.ok) throw new Error(`GET /api/insights/premium failed: ${res.status}`);
   return res.json();
 }

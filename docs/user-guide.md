@@ -49,6 +49,19 @@ Calculated columns are read-only and cannot be edited.
 
 ---
 
+## Rolling an option
+
+On an open, sold option, click **Roll** on its row. All prices are per share.
+
+- **Not assigned:** enter the option buyback price and the new option sell price.
+- **Assigned** (puts only): enter the stock sell price and the new option sell price. The shares are taken as bought at the strike.
+
+Add the new strike, expiration and fees, then **Record Roll**. Expand the row to see past rolls or undo the latest one.
+
+For rolls made before this feature, leave their total in **Other Roll Credit** on the trade. Do not record them again.
+
+---
+
 ## Understanding the summary cards
 
 Three stat cards appear above the table:
@@ -60,6 +73,14 @@ Three stat cards appear above the table:
 | **Unrealized P/L** | Difference between Market Value and Total Cost (green = gain, red = loss) |
 
 ---
+
+## Premium income by month and ticker
+
+The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
+
+- Gains or losses on assigned shares are not included.
+- A long option counts as money paid, so it lowers the figure.
+- A roll credit typed into a trade has no date, so it appears in the **Undated** row. For a trade with one, the monthly rows can miss the premium of its latest roll while still showing the cost to close it.
 
 ## Capital and exposure by ticker
 
