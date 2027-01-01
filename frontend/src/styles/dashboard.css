@@ -575,3 +575,36 @@
   align-items: center;
   min-height: 30px;
 }
+
+.profit-chart {
+  padding: 10px 14px;
+}
+
+.profit-chart p {
+  margin: 0 0 6px;
+}
+
+.profit-chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.profit-zero {
+  stroke: var(--color-line-strong);
+  stroke-width: 1;
+}
+
+.profit-line {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.profit-dot {
+  fill: var(--color-brand);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}

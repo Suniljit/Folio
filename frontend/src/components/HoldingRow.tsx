@@ -43,7 +43,7 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
         className={`hover:bg-transparent ${about ? "border-b-0" : "border-b-[var(--row-separator)]"}`}
       >
         <TableCell className="max-w-[220px] truncate py-2 pr-2 pl-4" title={holding.company_name}>
-          <span className="font-semibold text-[var(--color-brand)]">{holding.ticker}</span>{" "}
+          <span className="font-semibold">{holding.ticker}</span>{" "}
           <span className="refresh-caption">{holding.company_name}</span>
           <TickerDates ticker={holding.ticker} />
         </TableCell>
