@@ -4,8 +4,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from backend.api.ibkr_import import _to_trade
 from backend.ibkr_client import OptionQuote
 from backend.ibkr_flex import FlexError, parse_statement
+from backend.ibkr_import import ImportedTrade, Roll
 from tests.test_ibkr_import import option, stock
 
 
@@ -188,3 +190,39 @@ def test_import_picks_up_a_later_share_sale(ready):
     assert run(ready, found) == {"created": 0, "updated": 1}
     [t] = trades(ready)
     assert t["share_sale_price"] == 92.0
+
+
+def test_imported_rolled_trade_keeps_the_first_trades_buying_power():
+    first = Roll(
+        roll_date="2026-12-01",
+        assigned=False,
+        contracts=1,
+        old_strike=100,
+        old_expiration="2026-12-18",
+        old_premium=5.0,
+        buyback_price=7.0,
+        share_sale_price=None,
+        new_strike=90,
+        new_expiration="2027-02-19",
+        new_premium=8.0,
+        fees=0.0,
+    )
+    imported = ImportedTrade(
+        ticker="NVDA",
+        option_type="put",
+        direction="short",
+        open_date="2026-11-02",
+        strike=90,
+        expiration_date="2027-02-19",
+        entry_price=8.0,
+        buy_price=500.0,
+        contracts=1,
+        fees=0.0,
+        status="open",
+        close_date="",
+        close_price=None,
+        execution_ids=set(),
+        rolls=[first],
+    )
+
+    assert _to_trade(imported, "Sunil", None).buying_power == 10000
