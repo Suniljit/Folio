@@ -1,13 +1,14 @@
 # Folio
 
-A personal portfolio tracker: a FastAPI JSON API backend with a React SPA frontend. Track holdings, view live prices, and monitor unrealized P&L in a single editable table.
+A personal tracker for option trades and stock holdings: a FastAPI JSON API backend with a React SPA frontend.
 
 ## Features
 
 - Live stock prices via [yfinance](https://github.com/ranaroussi/yfinance) (auto-refreshes every 30 seconds)
 - Live options mark prices via Interactive Brokers (requires TWS running locally — see [Prerequisites](#prerequisites))
 - Import option trades from Interactive Brokers (see [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md#importing-trades-flex-web-service))
-- Inline editing — click any cell to edit; add or delete rows directly in the table
+- Option trades with rolls, needs-action flags, premium income and exposure by ticker
+- Add and edit trades and holdings in dialogs; automatic database backups
 - Calculated columns (Current Price, Total Cost, Market Value, Unrealized P&L) update automatically
 - Portfolio summary: total market value, total cost, and total unrealized P&L
 - Persistent storage in a local SQLite file (`portfolio.db`)
@@ -17,7 +18,7 @@ A personal portfolio tracker: a FastAPI JSON API backend with a React SPA fronte
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/) for Python dependency management
 - Node.js + npm for the frontend
-- For options pricing: an Interactive Brokers account with Trader Workstation (TWS) or IB Gateway running locally and API access enabled. Without it, the Options tab shows an "IBKR not connected" banner and prices read `0.0`. See [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md) for setup and set the connection in the app's Settings tab.
+- For options pricing: an Interactive Brokers account with Trader Workstation (TWS) or IB Gateway running locally and API access enabled. Without it, the Options tab shows an "IBKR not connected" banner and prices show as `n/a`. See [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md) for setup and set the connection in the app's Settings tab.
 
 ## Quickstart
 
@@ -69,52 +70,17 @@ The packaged app is unsigned (personal use only, no Apple Developer account) —
 
 ```
 folio/
-├── electron/
-│   ├── main.js       # Electron main process: spawns backend, health-checks, opens window
-│   └── preload.js    # minimal preload (renderer talks to /api over HTTP, no IPC)
-├── package.json       # Electron dependencies + electron:dev/electron:build scripts
-├── electron-builder.yml  # macOS packaging config (.dmg output)
-├── folio-backend.spec    # PyInstaller spec for freezing the backend
-├── backend/
-│   ├── main.py       # FastAPI app: routes, CORS, static frontend mount
-│   ├── run_server.py # uvicorn.run() entry point, used as the PyInstaller target
-│   ├── api/
-│   │   └── holdings.py   # GET/POST /api/holdings
-│   ├── schemas.py    # Pydantic request/response models
-│   ├── db.py         # SQLModel sessions: init_db, get_holdings, save_holdings
-│   ├── models.py     # SQLModel table definitions (Holding, and future models)
-│   ├── prices.py     # yfinance price fetching
-│   ├── alembic.ini   # Alembic configuration
-│   └── alembic/      # database migration scripts
-├── frontend/
-│   ├── src/
-│   │   ├── App.tsx           # layout, polling, dirty-state orchestration
-│   │   ├── api.ts            # fetch wrappers
-│   │   ├── format.ts         # currency formatting
-│   │   ├── components/       # StatCards, HoldingsTable, HoldingRow, etc.
-│   │   └── styles/           # CSS custom properties + component styles
-│   └── vite.config.ts        # dev proxy: /api -> :8000
+├── electron/         # desktop app: starts the backend and opens the window
+├── backend/          # FastAPI app, SQLite models and migrations, price and IBKR clients
+├── frontend/         # React app (Vite)
+├── scripts/demo.py   # the app on made-up data
 ├── tests/            # pytest suite for the API
-├── pyproject.toml    # backend dependencies and tooling config
-├── portfolio.db      # SQLite database (created on first run, git-ignored)
-├── README.md         # this file
-├── INDEX.md          # navigation index for all docs
-└── docs/             # design and reference documentation
-    ├── architecture.md
-    ├── data-model.md
-    ├── column-reference.md
-    ├── user-guide.md
-    └── adr/          # architectural decision records
+└── docs/             # user guide, IBKR setup, decision records (adr/)
 ```
 
 ## Usage
 
-1. Click **+ Add holding** at the bottom of the table to add a holding.
-2. Fill in **Company**, **Ticker**, **Shares**, **Avg Price**, and **Fees**.
-3. Click **Save Changes** to persist to the database.
-4. Prices refresh automatically every 30 seconds.
-
-> Unsaved edits are cleared on auto-refresh. Save before the 30-second window elapses.
+See the [user guide](docs/user-guide.md).
 
 ## Tooling
 

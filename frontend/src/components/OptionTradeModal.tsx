@@ -45,7 +45,6 @@ const MORE_FIELDS = [
   "strategy",
   "buying_power",
   "buy_price",
-  "last_trade_date",
   "rolls_credit",
   "status",
   "close_date",
@@ -300,6 +299,7 @@ export function OptionTradeModal({
   };
 
   const summary = preview(form);
+  const hasTypedRollCredit = Boolean(initialValues?.rolls_credit);
   const title = mode === "edit" ? "Edit Trade" : "Add Trade";
   const submitLabel = mode === "edit" ? "Save" : "Add Trade";
   const inputClass = (field: string) =>
@@ -538,10 +538,11 @@ export function OptionTradeModal({
                   </div>
                   <div className="modal-field-row">
                     {numberField("buy_price", "Buy Price (first premium, $)", "from premium")}
-                    {textField("last_trade_date", "Last Trade Date", { type: "date" })}
                   </div>
                   <div className="modal-field-row">
-                    {numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
+                    {/* Rolls are recorded now; only an older typed amount can be corrected. */}
+                    {hasTypedRollCredit &&
+                      numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
                     {selectField(
                       "status",
                       "Status",
