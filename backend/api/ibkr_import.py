@@ -142,13 +142,15 @@ async def preview_import(payload: ImportPreviewIn) -> ImportPreview:
 
 def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> OptionTrade:
     # IBKR knows nothing of origin, strategy or buying power: keep what is already
-    # there, otherwise assume a cash-secured amount that can be edited.
+    # there, otherwise assume a cash-secured amount that can be edited. Rolls leave
+    # buying power at the first trade's, so that return on it stays comparable.
     if existing:
         origin, strategy = existing.origin, existing.strategy
         buying_power = existing.buying_power * c.contracts / existing.contracts
     else:
         strategy = _STRATEGIES[(c.direction, c.option_type)]
-        buying_power = c.strike * 100 * c.contracts
+        first_strike = c.rolls[0].old_strike if c.rolls else c.strike
+        buying_power = first_strike * 100 * c.contracts
     return OptionTrade(
         origin=origin,
         open_date=c.open_date,
