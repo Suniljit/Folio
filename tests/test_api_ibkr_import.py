@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from backend.ibkr_client import OptionQuote
 from backend.ibkr_flex import FlexError, parse_statement
 from tests.test_ibkr_import import option, stock
 
@@ -11,7 +12,10 @@ from tests.test_ibkr_import import option, stock
 @pytest.fixture(autouse=True)
 def no_live_prices():
     with (
-        patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=1.0)),
+        patch(
+            "backend.api.options_trades.fetch_option_quote",
+            new=AsyncMock(return_value=OptionQuote(price=1.0)),
+        ),
         patch("backend.api.options_trades.ensure_connected", new=AsyncMock(return_value=True)),
     ):
         yield

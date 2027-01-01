@@ -74,6 +74,21 @@ Three stat cards appear above the table:
 
 ---
 
+## Option flags and Greeks
+
+Open option trades show **Extrinsic** (time value left per share). Click a position to see the stock price, delta and theta per day for the whole position.
+
+| Flag | When it shows |
+|------|---------------|
+| **Exercise risk** | Sold option past its strike with $0.10 per share or less of time value |
+| **Below / above strike** | Sold put with the stock below the strike, or sold call with it above |
+| **Profit target** | The latest leg has made 50% or more of its premium |
+| **Near expiry** | 7 days or fewer left |
+
+Delta and theta come from IBKR, so they are blank when TWS is not running. Outside market hours the option price can be the previous close, which makes extrinsic value an estimate.
+
+---
+
 ## Premium income by month and ticker
 
 The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
@@ -93,6 +108,8 @@ The Income tab lists each ticker you hold or have an open option trade on:
 - **Share:** that ticker's part of your total exposure.
 
 A ticker with no share price shows `n/a` and is left out of the total exposure.
+
+---
 
 ## Price refresh
 

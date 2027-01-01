@@ -7,7 +7,7 @@ def create_trade(client, **overrides) -> int:
     trade = valid_trade(
         open_date="2026-10-05", expiration_date="2027-03-19", rolls_credit=0.0, **overrides
     )
-    with patch("backend.api.options_trades.fetch_option_mark", return_value=None):
+    with patch("backend.api.options_trades.fetch_option_quote", return_value=None):
         response = client.post("/api/options-trades", json=trade)
     assert response.status_code == 201
     return response.json()["id"]
@@ -22,7 +22,7 @@ def test_premium_empty(client):
 
 def test_premium_counts_each_movement_in_its_month(client):
     trade_id = create_trade(client)
-    with patch("backend.api.options_trades.fetch_option_mark", return_value=None):
+    with patch("backend.api.options_trades.fetch_option_quote", return_value=None):
         rolled = client.post(
             f"/api/options-trades/{trade_id}/rolls",
             json={
@@ -46,7 +46,7 @@ def test_premium_counts_each_movement_in_its_month(client):
 
 def test_premium_leaves_out_assigned_share_losses(client):
     trade_id = create_trade(client)
-    with patch("backend.api.options_trades.fetch_option_mark", return_value=None):
+    with patch("backend.api.options_trades.fetch_option_quote", return_value=None):
         rolled = client.post(
             f"/api/options-trades/{trade_id}/rolls",
             json={
@@ -66,7 +66,7 @@ def test_premium_leaves_out_assigned_share_losses(client):
 
 
 def test_premium_keeps_hand_entered_roll_credit_undated(client):
-    with patch("backend.api.options_trades.fetch_option_mark", return_value=None):
+    with patch("backend.api.options_trades.fetch_option_quote", return_value=None):
         client.post(
             "/api/options-trades",
             json=valid_trade(

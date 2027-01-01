@@ -368,6 +368,11 @@ class OptionTradeOut(BaseModel):
     pct_pl: float | None
     total_pl: float | None
     roi: float | None
+    underlying_price: float | None
+    delta: float | None
+    theta: float | None
+    extrinsic_value: float | None
+    flags: list[str]
     rolls: list[OptionRollOut]
     total_rolls_credit: float
     total_fees: float

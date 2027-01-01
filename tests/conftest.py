@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import keyring
 import pytest
 from keyring.backend import KeyringBackend
@@ -55,3 +57,12 @@ def client(temp_engine):
     options_trades_api._price_cache.clear()
     with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def stock_price():
+    """No network: the option stock price fallback finds nothing unless a test says otherwise."""
+    with patch(
+        "backend.api.options_trades.fetch_prices", side_effect=lambda t: {t[0]: None}
+    ) as mock:
+        yield mock

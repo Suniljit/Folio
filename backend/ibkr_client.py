@@ -1,5 +1,6 @@
 import asyncio
 import math
+from dataclasses import dataclass
 
 from ib_async import IB, Contract, Option, Ticker
 from loguru import logger
@@ -53,9 +54,36 @@ def _resolve_price(t: Ticker) -> float | None:
     return None
 
 
-async def fetch_option_mark(
+@dataclass
+class OptionQuote:
+    price: float | None
+    delta: float | None = None  # per share, negative for puts
+    theta: float | None = None  # per share per day
+    underlying_price: float | None = None
+
+
+def _greek(value: float | None) -> float | None:
+    # IBKR sends -2 for "not computed", and ib_async passes it through for theta.
+    if value is None or not math.isfinite(value) or value == -2:
+        return None
+    return value
+
+
+def _to_quote(t: Ticker) -> OptionQuote:
+    greeks = t.modelGreeks
+    if greeks is None:
+        return OptionQuote(price=_resolve_price(t))
+    return OptionQuote(
+        price=_resolve_price(t),
+        delta=_greek(greeks.delta),
+        theta=_greek(greeks.theta),
+        underlying_price=greeks.undPrice if _valid(greeks.undPrice) else None,
+    )
+
+
+async def fetch_option_quote(
     ticker: str, expiration_date: str, strike: float, option_type: str
-) -> float | None:
+) -> OptionQuote | None:
     if not await ensure_connected():
         return None
     try:
@@ -73,7 +101,7 @@ async def fetch_option_mark(
             )
             return None
         [ticker_data] = await _ib.reqTickersAsync(qualified[0])
-        return _resolve_price(ticker_data)
+        return _to_quote(ticker_data)
     except Exception as exc:
         logger.warning(
             "IBKR price fetch failed for {} {} {} {}: {}",

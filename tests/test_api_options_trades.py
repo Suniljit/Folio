@@ -1,12 +1,19 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from backend.flags import market_today
+from backend.ibkr_client import OptionQuote
+
+
+def _quote(price, **greeks) -> AsyncMock:
+    return AsyncMock(return_value=OptionQuote(price=price, **greeks))
+
 
 def valid_trade(**overrides) -> dict:
-    expiration = date.today() + timedelta(days=30)
-    open_date = date.today().isoformat()
+    expiration = market_today() + timedelta(days=30)
+    open_date = market_today().isoformat()
     trade = {
         "origin": "Sunil",
         "open_date": open_date,
@@ -36,7 +43,7 @@ def test_get_option_trades_empty_db(client):
 
 
 def test_create_option_trade_appears_in_get(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         created = client.post("/api/options-trades", json=valid_trade())
         assert created.status_code == 201
 
@@ -48,7 +55,7 @@ def test_create_option_trade_appears_in_get(client):
 
 
 def test_computed_fields_match_formulas_for_short(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         response = client.post("/api/options-trades", json=valid_trade(direction="short"))
 
     row = response.json()
@@ -65,7 +72,7 @@ def test_computed_fields_match_formulas_for_short(client):
 
 
 def test_computed_fields_match_formulas_for_long(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         response = client.post(
             "/api/options-trades", json=valid_trade(option_type="call", direction="long")
         )
@@ -82,7 +89,7 @@ def test_computed_fields_match_formulas_for_long(client):
 
 
 def test_total_pl_of_a_rolled_put_uses_the_first_premium(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=30.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(30.0)):
         row = client.post(
             "/api/options-trades",
             json=valid_trade(buy_price=800, rolls_credit=-900, entry_price=50.0, fees=1.0),
@@ -93,7 +100,7 @@ def test_total_pl_of_a_rolled_put_uses_the_first_premium(client):
 
 
 def test_update_option_trade_changes_fields_and_keeps_id(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         created = client.post("/api/options-trades", json=valid_trade()).json()
 
         response = client.put(
@@ -113,7 +120,7 @@ def test_update_nonexistent_option_trade_returns_404(client):
 
 
 def test_delete_option_trade_removes_it(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         created = client.post("/api/options-trades", json=valid_trade()).json()
 
         delete_response = client.delete(f"/api/options-trades/{created['id']}")
@@ -131,7 +138,7 @@ def test_delete_nonexistent_option_trade_returns_404(client):
 
 def test_missing_price_leaves_pl_blank_and_flags_disconnected(client):
     with (
-        patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=None)),
+        patch("backend.api.options_trades.fetch_option_quote", new=AsyncMock(return_value=None)),
         patch("backend.api.options_trades.ensure_connected", new=AsyncMock(return_value=False)),
     ):
         client.post("/api/options-trades", json=valid_trade())
@@ -150,7 +157,7 @@ def test_missing_price_leaves_pl_blank_and_flags_disconnected(client):
 )
 def test_finished_trades_are_not_priced_live(client, status, close_price, expected_price):
     fetch = AsyncMock(return_value=8.0)
-    with patch("backend.api.options_trades.fetch_option_mark", new=fetch):
+    with patch("backend.api.options_trades.fetch_option_quote", new=fetch):
         row = client.post(
             "/api/options-trades",
             json=valid_trade(status=status, close_price=close_price),
@@ -167,10 +174,10 @@ def test_closed_trade_requires_close_price(client):
 
 
 def test_reopening_a_trade_clears_closing_fields(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         row = client.post(
             "/api/options-trades",
-            json=valid_trade(close_price=1.0, close_date=date.today().isoformat()),
+            json=valid_trade(close_price=1.0, close_date=market_today().isoformat()),
         ).json()
 
     assert row["status"] == "open"
@@ -180,7 +187,7 @@ def test_reopening_a_trade_clears_closing_fields(client):
 
 def test_ibkr_connected_flag_true_when_connection_succeeds(client):
     with (
-        patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)),
+        patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)),
         patch("backend.api.options_trades.ensure_connected", new=AsyncMock(return_value=True)),
     ):
         client.post("/api/options-trades", json=valid_trade())
@@ -225,8 +232,8 @@ def test_blank_expiration_date_is_rejected(client):
 
 
 def test_expiration_before_open_date_is_rejected(client):
-    open_date = date.today().isoformat()
-    expiration_before_open = (date.today() - timedelta(days=1)).isoformat()
+    open_date = market_today().isoformat()
+    expiration_before_open = (market_today() - timedelta(days=1)).isoformat()
     response = client.post(
         "/api/options-trades",
         json=valid_trade(open_date=open_date, expiration_date=expiration_before_open),
@@ -240,7 +247,7 @@ def test_invalid_last_trade_date_is_rejected(client):
 
 
 def test_blank_last_trade_date_is_allowed(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         response = client.post("/api/options-trades", json=valid_trade(last_trade_date=""))
 
     assert response.status_code == 201
@@ -282,15 +289,54 @@ def test_negative_fees_is_rejected(client):
 
 
 def test_zero_fees_is_allowed(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         response = client.post("/api/options-trades", json=valid_trade(fees=0))
 
     assert response.status_code == 201
 
 
 def test_negative_rolls_credit_reduces_total_pl(client):
-    with patch("backend.api.options_trades.fetch_option_mark", new=AsyncMock(return_value=8.0)):
+    with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         response = client.post("/api/options-trades", json=valid_trade(rolls_credit=-50))
 
     assert response.status_code == 201
     assert response.json()["total_pl"] == (6.25 - 8.0) * 100 - 50 - 1.0
+
+
+def test_open_short_put_below_strike_with_no_time_value_is_flagged(client):
+    quote = _quote(10.05, delta=-0.95, theta=-0.01, underlying_price=90.0)
+    with patch("backend.api.options_trades.fetch_option_quote", new=quote):
+        row = client.post("/api/options-trades", json=valid_trade()).json()
+
+    assert row["delta"] == -0.95
+    assert row["theta"] == -0.01
+    assert row["extrinsic_value"] == 0.05
+    assert row["flags"] == ["exercise_risk", "past_strike"]
+
+
+def test_decayed_put_near_expiry_hits_target_without_exercise_risk(client):
+    soon = (market_today() + timedelta(days=3)).isoformat()
+    with patch(
+        "backend.api.options_trades.fetch_option_quote",
+        new=_quote(0.05, underlying_price=120.0),
+    ):
+        row = client.post("/api/options-trades", json=valid_trade(expiration_date=soon)).json()
+
+    assert row["extrinsic_value"] == 0.05
+    assert row["flags"] == ["profit_target", "near_expiry"]
+
+
+def test_past_strike_uses_the_stock_price_when_ibkr_is_unavailable(client, stock_price):
+    stock_price.side_effect = lambda t: {t[0]: 90.0}
+    with patch("backend.api.options_trades.fetch_option_quote", new=AsyncMock(return_value=None)):
+        row = client.post("/api/options-trades", json=valid_trade()).json()
+
+    assert row["extrinsic_value"] is None
+    assert row["flags"] == ["past_strike"]
+
+
+def test_finished_trades_have_no_flags(client):
+    row = client.post("/api/options-trades", json=valid_trade(status="expired")).json()
+
+    assert row["flags"] == []
+    assert row["extrinsic_value"] is None

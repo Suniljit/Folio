@@ -1,14 +1,13 @@
 import { Card, CardContent } from "./ui/card";
 import { DashboardHoldingsTable } from "./DashboardHoldingsTable";
 import { PageHeader } from "./PageHeader";
+import { flagLabel } from "../flags";
 import { fmtPL, fmtUSD, plClass } from "../format";
 import type { Holding, OptionTrade, Totals } from "../types";
 import { UnpricedNote } from "./UnpricedNote";
 
 const cardClassName =
   "gap-2 rounded-[20px] border border-[var(--color-card-border)] bg-card/70 py-5 ring-0 backdrop-blur-md";
-
-const EXPIRING_SOON_DAYS = 7;
 
 function summarizeOptions(trades: OptionTrade[]) {
   const open = trades.filter((t) => t.status === "open");
@@ -20,8 +19,9 @@ function summarizeOptions(trades: OptionTrade[]) {
         ? null
         : priced.reduce((sum, t) => sum + (t.total_pl ?? 0), 0),
     unpricedCount: open.length - priced.length,
-    expiringCount: open.filter((t) => t.remaining_dte >= 0 && t.remaining_dte <= EXPIRING_SOON_DAYS)
-      .length,
+    flagged: open
+      .filter((t) => t.flags.length > 0)
+      .sort((a, b) => a.expiration_date.localeCompare(b.expiration_date)),
     pastExpiryCount: open.filter((t) => t.remaining_dte < 0).length,
   };
 }
@@ -94,10 +94,14 @@ export function DashboardView({ totals, holdings, optionTrades }: DashboardViewP
           </Card>
           <Card className="gap-2 rounded-[20px] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] py-5 ring-0">
             <CardContent className="flex flex-col gap-2">
-              <span className="warning-card-label">Expiring Soon</span>
-              <span className="warning-card-value">
-                {positions(options.expiringCount)} within {EXPIRING_SOON_DAYS} days
-              </span>
+              <span className="warning-card-label">Needs Action</span>
+              <span className="warning-card-value">{positions(options.flagged.length)}</span>
+              {options.flagged.map((t) => (
+                <span key={t.clientKey} className="warning-card-label">
+                  {t.ticker} {t.strike} {t.option_type === "call" ? "C" : "P"}:{" "}
+                  {t.flags.map((flag) => flagLabel(flag, t)).join(", ")}
+                </span>
+              ))}
               {options.pastExpiryCount > 0 && (
                 <span className="warning-card-label">
                   {positions(options.pastExpiryCount)} past expiry, update the status
