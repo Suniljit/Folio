@@ -288,3 +288,35 @@ describe("App", () => {
     expect(mockedGetOptionTrades).not.toHaveBeenCalled();
   });
 });
+
+describe("App load failures", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says the load failed instead of showing $0.00 totals", async () => {
+    mockedGetHoldings.mockRejectedValue(new Error("500"));
+    mockedGetOptionTrades.mockRejectedValue(new Error("500"));
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your data");
+    expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+  });
+
+  it("keeps the last figures when a refresh fails", async () => {
+    vi.useFakeTimers();
+    mockedGetHoldings.mockResolvedValueOnce(response()).mockRejectedValue(new Error("500"));
+    mockedGetOptionTrades.mockResolvedValue({ option_trades: [], ibkr_connected: true });
+
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't refresh");
+    expect(screen.getAllByText("$6,306.40").length).toBeGreaterThan(0);
+  });
+});

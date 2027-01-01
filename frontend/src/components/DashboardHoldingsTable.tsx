@@ -6,7 +6,7 @@ interface DashboardHoldingsTableProps {
   holdings: Holding[];
 }
 
-const columnWidths = ["2.2fr", "1fr", "1fr", "1fr", "1fr"];
+const columnWidths = ["32%", "14%", "18%", "18%", "18%"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";
@@ -36,10 +36,12 @@ export function DashboardHoldingsTable({ holdings }: DashboardHoldingsTableProps
                 key={h.clientKey}
                 className="border-b-[var(--row-separator)] hover:bg-transparent"
               >
-                <TableCell className="py-2 pr-1 pl-5">
+                <TableCell className="overflow-hidden py-2 pr-1 pl-5">
                   <span className="flex items-center gap-2">
                     <span className="font-semibold text-[var(--color-gold)]">{h.ticker}</span>
-                    <span className="text-[var(--color-text-dim)]">{h.company_name}</span>
+                    <span className="truncate text-[var(--color-text-dim)]" title={h.company_name}>
+                      {h.company_name}
+                    </span>
                   </span>
                 </TableCell>
                 <TableCell className="cell-computed px-1 py-2">{h.shares_owned}</TableCell>
