@@ -14,6 +14,7 @@ const emptyForm = {
   new_expiration: "",
   new_premium: "",
   fees: "",
+  buying_power: "",
 };
 
 type Field = keyof typeof emptyForm;
@@ -34,8 +35,19 @@ function validate(form: typeof emptyForm, assigned: boolean): Record<string, str
     errors.new_expiration = "Expiration must not be before the roll date.";
   if (form.fees.trim() !== "" && !(Number(form.fees) >= 0))
     errors.fees = "Fees cannot be negative.";
+  if (form.buying_power.trim() !== "" && !(Number(form.buying_power) > 0))
+    errors.buying_power = "Buying power must be greater than 0.";
 
   return errors;
+}
+
+// A sold put ties up cash in proportion to its strike. Anything else is left as it is.
+function suggestedBuyingPower(trade: OptionTrade, newStrike: string): string {
+  const scales = trade.option_type === "put" && trade.strike > 0 && Number(newStrike) > 0;
+  const amount = scales
+    ? (trade.buying_power * Number(newStrike)) / trade.strike
+    : trade.buying_power;
+  return String(Math.round(amount * 100) / 100);
 }
 
 interface RollModalProps {
@@ -49,11 +61,14 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
   const [assigned, setAssigned] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  // Until typed over, buying power follows the new strike.
+  const [typedBuyingPower, setTypedBuyingPower] = useState(false);
   const open = trade !== undefined;
 
   useEffect(() => {
     if (!trade) return;
     setForm({ ...emptyForm, roll_date: localToday(), new_strike: String(trade.strike) });
+    setTypedBuyingPower(false);
     setAssigned(false);
     setFieldErrors({});
     setSubmitting(false);
@@ -62,8 +77,12 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
 
   if (!trade) return null;
 
+  const buyingPower = typedBuyingPower
+    ? form.buying_power
+    : suggestedBuyingPower(trade, form.new_strike);
+
   const handleSubmit = async () => {
-    const errors = validate(form, assigned);
+    const errors = validate({ ...form, buying_power: buyingPower }, assigned);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -79,6 +98,7 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
         new_expiration: form.new_expiration,
         new_premium: Number(form.new_premium),
         fees: form.fees.trim() === "" ? 0 : Number(form.fees),
+        buying_power: buyingPower.trim() === "" ? null : Number(buyingPower),
       });
     } catch (err) {
       setFieldErrors(
@@ -101,9 +121,10 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
         type={type}
         placeholder={type === "number" ? "0.00" : undefined}
         className={fieldErrors[name] ? "modal-input modal-input-invalid" : "modal-input"}
-        value={form[name]}
+        value={name === "buying_power" ? buyingPower : form[name]}
         onChange={(e) => {
           const { value } = e.target;
+          if (name === "buying_power") setTypedBuyingPower(true);
           setForm((f) => ({ ...f, [name]: value }));
           setFieldErrors((errs) => ({ ...errs, [name]: "" }));
         }}
@@ -192,6 +213,7 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
                 {field("new_expiration", "New Expiration", "date")}
                 {field("fees", "Fees for this roll")}
               </div>
+              <div className="modal-field-row">{field("buying_power", "Buying Power")}</div>
             </fieldset>
 
             {net !== null && (

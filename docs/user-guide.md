@@ -56,7 +56,7 @@ Click an open, sold option to open its panel, then **Roll**. All prices are per 
 - **Not assigned:** enter the option buyback price and the new option sell price.
 - **Assigned** (puts only): enter the stock sell price and the new option sell price. The shares are taken as bought at the strike.
 
-Add the new strike, expiration and fees, then **Record Roll**. The panel lists past rolls and can undo the latest one.
+Add the new strike, expiration and fees, then **Record Roll**. **Buying Power** follows the new strike of a put; type over it if your broker shows another figure. Return on buying power and return per month use the new figure for the whole trade, and undoing the roll puts the old one back. The panel lists past rolls and can undo the latest one.
 
 A trade with an older typed total still shows **Other Roll Credit** when you edit it. Do not record those rolls again.
 

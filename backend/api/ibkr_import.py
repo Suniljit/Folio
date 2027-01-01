@@ -146,6 +146,9 @@ def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> Op
     if existing:
         origin, strategy = existing.origin, existing.strategy
         buying_power = existing.buying_power * c.contracts / existing.contracts
+        # A roll of a sold put to another strike ties up a different amount.
+        if c.direction == "short" and c.option_type == "put" and existing.strike > 0:
+            buying_power = round(buying_power * c.strike / existing.strike, 2)
     else:
         strategy = _STRATEGIES[(c.direction, c.option_type)]
         buying_power = c.strike * 100 * c.contracts

@@ -46,6 +46,22 @@ describe("RollModal", () => {
     );
   });
 
+  it("moves buying power with the strike unless it has been typed", async () => {
+    const user = userEvent.setup();
+    render(<RollModal trade={makeOptionTrade()} onClose={vi.fn()} onSubmit={vi.fn()} />);
+    const strike = screen.getByLabelText("New Strike");
+    const buyingPower = screen.getByLabelText("Buying Power");
+
+    await user.clear(strike);
+    await user.type(strike, "130");
+    expect(buyingPower).toHaveValue(1888); // 2832 x 130 / 195
+
+    await user.clear(buyingPower);
+    await user.type(buyingPower, "2000");
+    await user.type(strike, "0");
+    expect(buyingPower).toHaveValue(2000);
+  });
+
   it("does not submit an incomplete roll", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

@@ -283,6 +283,15 @@ class OptionRollIn(BaseModel):
     new_expiration: str
     new_premium: float
     fees: float = 0.0
+    # What the new leg ties up; None leaves the trade's figure alone.
+    buying_power: float | None = None
+
+    @field_validator("buying_power")
+    @classmethod
+    def validate_buying_power(cls, v: float | None) -> float | None:
+        if v is not None and v <= 0:
+            raise ValueError("Buying power must be greater than 0")
+        return v
 
     @field_validator("roll_date")
     @classmethod

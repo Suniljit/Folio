@@ -64,6 +64,8 @@ class OptionRoll(SQLModel, table=True):
     new_expiration: str
     new_premium: float
     fees: float = Field(default=0.0)
+    # Set only when this roll changed the trade's buying power, so undo can put it back.
+    old_buying_power: Optional[float] = Field(default=None)
 
 
 class IbkrImport(SQLModel, table=True):

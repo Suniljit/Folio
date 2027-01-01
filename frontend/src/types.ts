@@ -46,6 +46,8 @@ export interface OptionRollFields {
   new_expiration: string;
   new_premium: number;
   fees: number;
+  // null leaves the trade's buying power alone.
+  buying_power?: number | null;
 }
 
 export interface OptionRoll extends OptionRollFields {

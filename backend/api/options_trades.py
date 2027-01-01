@@ -278,13 +278,14 @@ async def create_option_roll_endpoint(trade_id: int, payload: OptionRollIn) -> O
 
     row = add_option_roll(
         OptionRoll(
-            **payload.model_dump(),
+            **payload.model_dump(exclude={"buying_power"}),
             trade_id=trade_id,
             contracts=trade.contracts,
             old_strike=trade.strike,
             old_expiration=trade.expiration_date,
             old_premium=trade.entry_price,
-        )
+        ),
+        payload.buying_power,
     )
     _price_cache.clear()
     return await _to_out(row, get_option_rolls(trade_id))

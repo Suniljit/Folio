@@ -133,13 +133,16 @@ def get_option_rolls(trade_id: int | None = None) -> list[OptionRoll]:
         return list(session.exec(query).all())
 
 
-def add_option_roll(roll: OptionRoll) -> OptionTrade:
+def add_option_roll(roll: OptionRoll, buying_power: float | None = None) -> OptionTrade:
     """Save a roll and move its trade on to the new leg, together."""
     with Session(engine) as session:
         trade = session.get_one(OptionTrade, roll.trade_id)
         trade.strike = roll.new_strike
         trade.expiration_date = roll.new_expiration
         trade.entry_price = roll.new_premium
+        if buying_power is not None and buying_power != trade.buying_power:
+            roll.old_buying_power = trade.buying_power
+            trade.buying_power = buying_power
         session.add(roll)
         session.add(trade)
         session.commit()
@@ -155,6 +158,8 @@ def undo_option_roll(roll_id: int) -> OptionTrade:
         trade.strike = roll.old_strike
         trade.expiration_date = roll.old_expiration
         trade.entry_price = roll.old_premium
+        if roll.old_buying_power is not None:
+            trade.buying_power = roll.old_buying_power
         session.delete(roll)
         session.add(trade)
         session.commit()

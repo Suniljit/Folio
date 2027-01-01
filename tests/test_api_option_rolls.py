@@ -177,3 +177,23 @@ def test_cash_movements_are_dated_and_separate_premium_from_shares(client):
         (today, "shares", -8272.0, 0.0),
         (today, "sale", 5788.0, 1.42),
     ]
+
+
+def test_roll_updates_buying_power_and_undo_restores_it(client):
+    trade = client.post("/api/options-trades", json=valid_trade(buying_power=10000)).json()
+    url = f"/api/options-trades/{trade['id']}/rolls"
+
+    rolled = client.post(url, json=roll(buying_power=9500)).json()
+    assert rolled["buying_power"] == 9500
+
+    undone = client.delete(f"{url}/{rolled['rolls'][0]['id']}").json()
+    assert undone["buying_power"] == 10000
+
+
+def test_roll_without_buying_power_leaves_it_alone(client):
+    trade = client.post("/api/options-trades", json=valid_trade(buying_power=10000)).json()
+    url = f"/api/options-trades/{trade['id']}/rolls"
+
+    rolled = client.post(url, json=roll()).json()
+
+    assert rolled["buying_power"] == 10000
