@@ -116,7 +116,6 @@ export function SettingsView({ onRulesSaved }: { onRulesSaved?: () => void }) {
 
   return (
     <>
-      <ClosingRulesForm onSaved={onRulesSaved} />
       <form
         className="settings-panel"
         onSubmit={(e) => {
@@ -142,7 +141,7 @@ export function SettingsView({ onRulesSaved }: { onRulesSaved?: () => void }) {
               {testing ? "Testing…" : "Test connection"}
             </Button>
             {test && (
-              <span role="status" className={test.ok ? "positive" : "negative"}>
+              <span role="status" className={`text-[13px] ${test.ok ? "positive" : "negative"}`}>
                 {test.message}
               </span>
             )}
@@ -189,6 +188,7 @@ export function SettingsView({ onRulesSaved }: { onRulesSaved?: () => void }) {
           </Button>
         </div>
       </form>
+      <ClosingRulesForm onSaved={onRulesSaved} />
     </>
   );
 }
