@@ -21,7 +21,7 @@ export function DashboardHoldingsTable({ holdings }: DashboardHoldingsTableProps
           ))}
         </colgroup>
         <TableHeader>
-          <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+          <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
             <TableHead className={headerClass}>Holding</TableHead>
             <TableHead className={headerClass}>Shares</TableHead>
             <TableHead className={headerClass}>Price</TableHead>
@@ -38,7 +38,7 @@ export function DashboardHoldingsTable({ holdings }: DashboardHoldingsTableProps
               >
                 <TableCell className="overflow-hidden py-2 pr-1 pl-5">
                   <span className="flex items-center gap-2">
-                    <span className="font-semibold text-[var(--color-gold)]">{h.ticker}</span>
+                    <span className="font-semibold text-[var(--color-brand)]">{h.ticker}</span>
                     <span className="truncate text-[var(--color-text-dim)]" title={h.company_name}>
                       {h.company_name}
                     </span>

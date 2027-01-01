@@ -38,7 +38,7 @@ The values are saved in `settings.json` next to `portfolio.db`. The `FOLIO_IBKR_
 
 ## Day-to-day behavior
 
-- TWS **auto-logs-off periodically** (by default, around 11:45pm ET daily, and after a period of client inactivity depending on your settings). While TWS is closed or logged out, Folio's Options Trades tab will show an "IBKR not connected" banner and options prices will read `0.0` until TWS is reopened and logged back in — this is expected, not a bug.
+- TWS **auto-logs-off periodically** (by default, around 11:45pm ET daily, and after a period of client inactivity depending on your settings). While TWS is closed or logged out, Folio's Options tab will show an "IBKR not connected" banner and options prices will read `0.0` until TWS is reopened and logged back in — this is expected, not a bug.
 - Prices are cached for 30 seconds per contract, so reopening the app or switching tabs won't trigger a fresh IBKR round-trip on every render.
 
 ## Troubleshooting
@@ -66,7 +66,7 @@ Import reads your history through IBKR's Flex Web Service. TWS does not need to 
 
 ## Importing
 
-On the Trades tab, click **Import from IBKR**, choose the start date and origin, and **Fetch trades**. Nothing is saved until you click **Import**.
+On the Options tab, click **Import from IBKR**, choose the start date and origin, and **Fetch trades**. Nothing is saved until you click **Import**.
 
 - Trades are available up to yesterday, and back to 1 January four years ago at most. Each request covers up to 365 days, so Folio asks once per year of history.
 - Start early enough to include the opening of every position, otherwise its closing trade is left out and listed as a warning.

@@ -3,43 +3,45 @@
 @import "shadcn/tailwind.css";
 
 :root {
-  --color-bg: oklch(0.15 0.004 90);
-  --color-gold: oklch(0.76 0.09 85);
-  --color-gold-border: oklch(0.76 0.09 85 / 0.18);
-  --color-heading: oklch(0.93 0.006 90);
-  --color-card-bg: oklch(0.19 0.006 90 / 0.7);
-  --color-card-border: oklch(0.76 0.09 85 / 0.28);
-  --color-muted: oklch(0.55 0.006 90);
-  --color-positive: oklch(0.7 0.14 150);
-  --color-negative: oklch(0.66 0.17 25);
-  --color-table-bg: oklch(0.18 0.005 90 / 0.65);
-  --color-table-border: oklch(0.76 0.09 85 / 0.24);
-  --color-table-header-border: oklch(0.76 0.09 85 / 0.3);
-  --row-separator: oklch(1 0 0 / 0.04);
-  --color-text: oklch(0.9 0.006 90);
-  --color-text-dim: oklch(0.7 0.006 90);
-  --color-warning-border: oklch(0.66 0.17 25 / 0.35);
-  --color-warning-bg: oklch(0.66 0.17 25 / 0.1);
+  /* The whole colour scheme lives in this block. */
+  --color-bg: #0b1020;
+  --color-surface: #121a2e;
+  --color-line: #222d47;
+  --color-line-strong: #2e3b5c;
+  --color-text: #e8ecf6;
+  --color-heading: #f3f5fb;
+  --color-text-dim: #c3cbde;
+  --color-muted: #99a5c0;
+  --color-brand: #6ea8ff;
+  --color-on-brand: #07101f;
+  --color-selected: #1c2947;
+  --color-positive: #3ecf8e;
+  --color-negative: #ff6b7a;
+  --color-warning: #f5b14c;
+  --color-warning-border: rgb(245 177 76 / 0.4);
+  --color-warning-bg: rgb(245 177 76 / 0.1);
+  --row-separator: var(--color-line);
+  color-scheme: dark;
 
-  /* shadcn theme tokens, mapped onto the Folio palette above (single fixed dark theme, no light/dark toggle) */
+  /* shadcn theme tokens, mapped onto the palette above (one fixed theme, no light/dark toggle) */
   --background: var(--color-bg);
   --foreground: var(--color-text);
-  --card: var(--color-card-bg);
+  --card: var(--color-surface);
   --card-foreground: var(--color-text);
-  --popover: var(--color-card-bg);
+  --popover: var(--color-surface);
   --popover-foreground: var(--color-text);
-  --primary: var(--color-gold);
-  --primary-foreground: var(--color-bg);
-  --secondary: var(--color-table-bg);
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-on-brand);
+  --secondary: var(--color-selected);
   --secondary-foreground: var(--color-text);
-  --muted: var(--color-table-bg);
+  --muted: var(--color-selected);
   --muted-foreground: var(--color-muted);
-  --accent: var(--color-table-bg);
+  --accent: var(--color-selected);
   --accent-foreground: var(--color-text);
   --destructive: var(--color-negative);
-  --border: var(--color-card-border);
-  --input: var(--color-table-border);
-  --ring: var(--color-gold-border);
+  --border: var(--color-line-strong);
+  --input: var(--color-line-strong);
+  --ring: var(--color-brand);
   --radius: 0.625rem;
 }
 
@@ -61,7 +63,7 @@ input[type="number"] {
 }
 
 ::selection {
-  background: oklch(0.76 0.09 85 / 0.35);
+  background: rgb(110 168 255 / 0.35);
 }
 
 @theme inline {

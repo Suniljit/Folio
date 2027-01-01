@@ -15,8 +15,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
-        gold: "bg-primary/16 border-primary/55 text-[oklch(0.83_0.09_85)] font-semibold hover:bg-primary/28",
-        goldOutline:
+        brand: "bg-primary text-primary-foreground font-semibold hover:bg-primary/85",
+        brandOutline:
           "border-dashed border-primary/45 bg-transparent text-primary hover:bg-primary/10",
       },
       size: {

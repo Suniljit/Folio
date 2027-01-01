@@ -64,7 +64,7 @@ For rolls made before this feature, leave their total in **Other Roll Credit** o
 
 ## Understanding the summary cards
 
-Three stat cards appear above the table:
+Three stat cards appear above the table on the Stocks tab:
 
 | Card | Meaning |
 |------|---------|

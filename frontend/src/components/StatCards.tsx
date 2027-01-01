@@ -3,8 +3,7 @@ import { fmtPL, fmtUSD, plClass } from "../format";
 import { UnpricedNote } from "./UnpricedNote";
 import type { Totals } from "../types";
 
-const cardClassName =
-  "gap-2 rounded-[20px] border border-[var(--color-card-border)] bg-card/70 py-5 ring-0 backdrop-blur-md";
+const cardClassName = "gap-2 rounded-[12px] border border-[var(--color-line)] bg-card py-4 ring-0";
 
 export function StatCards({ totals }: { totals: Totals }) {
   return (

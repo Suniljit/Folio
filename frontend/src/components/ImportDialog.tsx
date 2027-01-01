@@ -79,7 +79,7 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
         aria-label="Import from IBKR"
         // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-[640px] gap-[18px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 sm:max-w-[640px]"
+        className="max-w-[640px] gap-[18px] rounded-[24px] border-[var(--color-line-strong)] bg-[var(--color-surface)] px-8 pt-[30px] pb-7 sm:max-w-[640px]"
       >
         <DialogHeader>
           <DialogTitle className="text-[20px] font-[650] tracking-[-0.01em] text-[var(--color-heading)]">
@@ -164,14 +164,14 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
           {preview ? (
             <Button
               type="button"
-              variant="gold"
+              variant="brand"
               disabled={busy || selected.size === 0}
               onClick={importSelected}
             >
               Import {selected.size}
             </Button>
           ) : (
-            <Button type="button" variant="gold" disabled={busy} onClick={fetchTrades}>
+            <Button type="button" variant="brand" disabled={busy} onClick={fetchTrades}>
               Fetch trades
             </Button>
           )}

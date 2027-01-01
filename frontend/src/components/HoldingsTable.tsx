@@ -24,7 +24,7 @@ export function HoldingsTable({ holdings, onEdit, onAddOpen }: HoldingsTableProp
           ))}
         </colgroup>
         <TableHeader>
-          <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+          <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
             <TableHead className={headerClass}>Company</TableHead>
             <TableHead className={headerClass}>Ticker</TableHead>
             <TableHead className={headerClass}>Shares</TableHead>

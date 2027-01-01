@@ -1,40 +1,65 @@
 .page {
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  padding: 56px 24px;
-}
-
-.dashboard {
-  width: 100%;
-  max-width: 1180px;
-  border-radius: 26px;
-  overflow: hidden;
-  background: var(--color-bg);
-  box-shadow:
-    0 30px 70px -20px rgba(0, 0, 0, 0.7),
-    0 0 0 1px var(--color-gold-border);
-  position: relative;
 }
 
 .dashboard-body {
-  padding: 34px 38px 40px;
+  padding: 20px 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  position: relative;
+  gap: 20px;
 }
 
-.dashboard-body-with-dock {
-  padding-bottom: 88px;
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  min-height: 56px;
+  padding: 8px 24px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-line);
 }
 
-.dashboard-title {
+.top-bar-logo {
   margin: 0;
-  font-size: 28px;
-  font-weight: 650;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.top-bar-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.top-bar-tab {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.top-bar-tab.active {
+  background: var(--color-selected);
   color: var(--color-heading);
-  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.top-bar-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-cards {
@@ -86,11 +111,9 @@
 }
 
 .holdings-panel {
-  background: var(--color-table-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--color-table-border);
-  border-radius: 22px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -105,18 +128,16 @@
 }
 
 .trades-panel {
-  background: var(--color-table-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--color-table-border);
-  border-radius: 22px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
   overflow: hidden;
 }
 
 .trades-panel thead th {
   position: sticky;
   top: 0;
-  background: var(--color-table-bg);
+  background: var(--color-surface);
   z-index: 1;
 }
 
@@ -150,7 +171,7 @@
 .trade-filter {
   padding: 6px 16px;
   border-radius: 9px;
-  border: 1px solid var(--color-gold-border);
+  border: 1px solid var(--color-line-strong);
   background: transparent;
   color: var(--color-muted);
   font: inherit;
@@ -159,7 +180,7 @@
 }
 
 .trade-filter.active {
-  background: var(--color-gold-border);
+  background: var(--color-selected);
   color: var(--color-heading);
 }
 
@@ -178,7 +199,7 @@
 .status-badge {
   font-size: 11px;
   text-transform: capitalize;
-  border: 1px solid var(--color-gold-border);
+  border: 1px solid var(--color-line-strong);
   border-radius: 20px;
   padding: 2px 8px;
 }
@@ -186,7 +207,7 @@
 .status-badge-warning {
   border-color: var(--color-warning-border);
   background: var(--color-warning-bg);
-  color: oklch(0.7 0.14 60);
+  color: var(--color-warning);
 }
 
 .trade-details {
@@ -239,7 +260,7 @@
   flex-direction: column;
   gap: 12px;
   border: none;
-  border-top: 1px solid var(--color-gold-border);
+  border-top: 1px solid var(--color-line-strong);
   margin: 0;
   padding: 12px 0 0;
 }
@@ -248,7 +269,7 @@
   padding-right: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--color-brand);
 }
 
 .modal-field-row {
@@ -272,7 +293,7 @@
 
 .modal-input {
   background: var(--color-bg);
-  border: 1px solid oklch(0.76 0.09 85 / 0.2);
+  border: 1px solid var(--color-line-strong);
   color: var(--color-text);
   font-size: 14px;
   outline: none;
@@ -284,11 +305,11 @@
 }
 
 .modal-input:focus {
-  border-color: oklch(0.76 0.09 85 / 0.6);
+  border-color: var(--color-brand);
 }
 
 .modal-input-ticker {
-  color: var(--color-gold);
+  color: var(--color-brand);
   font-weight: 600;
 }
 
@@ -308,54 +329,6 @@
 
 /* Dashboard view */
 
-.dashboard-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.clock-chips {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.clock-chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--color-gold-border);
-  background: oklch(0.19 0.006 90 / 0.55);
-  border-radius: 12px;
-  padding: 10px 16px;
-}
-
-.clock-chip-label {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.clock-chip-values {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.clock-chip-time {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-heading);
-  font-variant-numeric: tabular-nums;
-}
-
-.clock-chip-date {
-  font-size: 11px;
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .market-status {
   display: flex;
   align-items: center;
@@ -368,12 +341,12 @@
 
 .market-status.open {
   color: var(--color-positive);
-  background: oklch(0.7 0.14 150 / 0.14);
+  background: rgb(62 207 142 / 0.14);
 }
 
 .market-status.closed {
   color: var(--color-muted);
-  background: oklch(0.6 0.02 90 / 0.14);
+  background: var(--color-selected);
 }
 
 .market-status-dot {
@@ -404,7 +377,7 @@
 
 .warning-card-label {
   font-size: 12px;
-  color: oklch(0.7 0.14 60);
+  color: var(--color-warning);
 }
 
 .warning-card-value {
@@ -412,41 +385,6 @@
   font-weight: 600;
   color: var(--color-heading);
   line-height: 1.35;
-}
-
-.tab-dock {
-  position: fixed;
-  z-index: 10;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  background: oklch(0.19 0.006 90 / 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--color-gold-border);
-  border-radius: 16px;
-  padding: 6px;
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
-}
-
-.tab-dock-item {
-  padding: 10px 26px;
-  border-radius: 11px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-muted);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.tab-dock-item.active {
-  background: var(--color-gold-border);
-  color: var(--color-heading);
-  font-weight: 600;
 }
 
 .trade-flags {

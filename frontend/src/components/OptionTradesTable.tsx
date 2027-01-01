@@ -99,7 +99,7 @@ export function OptionTradesTable({
       </div>
       <div className="trades-panel">
         {!ibkrConnected && (
-          <div className="mb-3 rounded-[10px] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-4 py-2 text-[13px] text-[oklch(0.7_0.14_60)]">
+          <div className="mb-3 rounded-[10px] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-4 py-2 text-[13px] text-[var(--color-warning)]">
             IBKR not connected, so open trades have no price. Open TWS and make sure the API is
             enabled.
           </div>
@@ -111,7 +111,7 @@ export function OptionTradesTable({
             ))}
           </colgroup>
           <TableHeader>
-            <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+            <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
               {columns.map((label) => (
                 <TableHead key={label} className={headerClass}>
                   {label}

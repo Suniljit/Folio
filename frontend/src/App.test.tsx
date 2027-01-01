@@ -119,7 +119,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Holdings" }));
+    await user.click(screen.getByRole("button", { name: "Stocks" }));
 
     expect(await screen.findByText("Apple")).toBeInTheDocument();
     // Market value appears twice: once in the stat card, once in the row.
@@ -135,7 +135,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Holdings" }));
+    await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /\+ add holding/i }));
     await user.type(screen.getByPlaceholderText("e.g. Apple"), "Microsoft");
@@ -156,7 +156,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Holdings" }));
+    await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /edit/i }));
 
@@ -179,7 +179,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Holdings" }));
+    await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /edit/i }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -203,7 +203,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Holdings" }));
+    await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /\+ add holding/i }));
 
@@ -234,7 +234,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Trades" }));
+    await user.click(screen.getByRole("button", { name: "Options" }));
 
     expect(await screen.findByText("NVDA 195 P")).toBeInTheDocument();
     expect(mockedGetOptionTrades).toHaveBeenCalledTimes(1);
@@ -246,7 +246,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Trades" }));
+    await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
     await user.selectOptions(screen.getByLabelText("Origin"), "Adam");
@@ -265,7 +265,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Trades" }));
+    await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /edit/i }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -282,7 +282,7 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByText("AAPL");
-    await user.click(screen.getByRole("button", { name: "Trades" }));
+    await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /\+ add trade/i }));
 
@@ -345,12 +345,12 @@ describe("App smoothness", () => {
   it("keeps the trades filter and opened rows across tabs", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await openTab(user, "Trades");
+    await openTab(user, "Options");
     await openTab(user, "Closed");
     await user.click(await screen.findByRole("button", { expanded: false }));
 
-    await openTab(user, "Holdings");
-    await openTab(user, "Trades");
+    await openTab(user, "Stocks");
+    await openTab(user, "Options");
 
     expect(screen.getByRole("button", { name: "Closed" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { expanded: true })).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe("App smoothness", () => {
     const user = userEvent.setup();
     mockedUpdateHolding.mockResolvedValue(holdingRow({ shares_owned: 30 }));
     render(<App />);
-    await openTab(user, "Holdings");
+    await openTab(user, "Stocks");
     await user.click(await screen.findByRole("button", { name: "Edit" }));
 
     const shares = screen.getByDisplayValue("20");
@@ -374,7 +374,7 @@ describe("App smoothness", () => {
   it("keeps a form open when the click lands outside it", async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     render(<App />);
-    await openTab(user, "Holdings");
+    await openTab(user, "Stocks");
     await user.click(await screen.findByRole("button", { name: "Edit" }));
 
     await user.click(document.body);
@@ -386,7 +386,7 @@ describe("App smoothness", () => {
     const user = userEvent.setup();
     mockedDeleteHolding.mockRejectedValue(new Error("500"));
     render(<App />);
-    await openTab(user, "Holdings");
+    await openTab(user, "Stocks");
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
