@@ -572,3 +572,16 @@ class CompanyOut(BaseModel):
 
     industry: str
     description: str
+
+
+class TickerEventsOut(BaseModel):
+    """Upcoming dates only; None when none is known. available is False if the lookup failed."""
+
+    earnings_date: str | None
+    earnings_estimated: bool
+    ex_dividend_date: str | None
+    available: bool
+
+
+class EventsResponse(BaseModel):
+    events: dict[str, TickerEventsOut]

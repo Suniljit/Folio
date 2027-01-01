@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCompany } from "../api";
+import { TickerDates } from "./TickerDates";
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
@@ -42,6 +43,7 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
         <TableCell className="max-w-[220px] truncate py-2 pr-2 pl-4" title={holding.company_name}>
           <span className="font-semibold text-[var(--color-brand)]">{holding.ticker}</span>{" "}
           <span className="refresh-caption">{holding.company_name}</span>
+          <TickerDates ticker={holding.ticker} />
         </TableCell>
         <TableCell className={number}>{holding.shares_owned}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.avg_price)}</TableCell>

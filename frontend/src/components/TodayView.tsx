@@ -1,3 +1,4 @@
+import { TickerDates } from "./TickerDates";
 import { Button } from "./ui/button";
 import { UnpricedNote } from "./UnpricedNote";
 import { flagLabel } from "../flags";
@@ -151,7 +152,10 @@ export function TodayView({ totals, holdings, optionTrades, ...actions }: TodayV
                         </span>
                       ))}
                   </span>
-                  <span className="text-[var(--color-text-dim)]">{reason(t)}</span>
+                  <span className="text-[var(--color-text-dim)]">
+                    {reason(t)}
+                    <TickerDates ticker={t.ticker} expiry={t.expiration_date} />
+                  </span>
                   <NextStep trade={t} {...actions} />
                 </li>
               ))}

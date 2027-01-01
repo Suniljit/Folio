@@ -1,5 +1,6 @@
 import type {
   Company,
+  EventsResponse,
   ExposureResponse,
   PremiumResponse,
   ResultsResponse,
@@ -192,5 +193,11 @@ export async function getResults(): Promise<ResultsResponse> {
 export async function getCompany(ticker: string): Promise<Company> {
   const res = await fetch(`/api/companies/${ticker}`);
   if (!res.ok) throw new Error(`GET /api/companies/${ticker} failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getEvents(): Promise<EventsResponse> {
+  const res = await fetch("/api/events");
+  if (!res.ok) throw new Error(`GET /api/events failed: ${res.status}`);
   return res.json();
 }

@@ -222,3 +222,15 @@ export interface Company {
   industry: string;
   description: string;
 }
+
+// Upcoming dates only; null when none is known. available is false if the lookup failed.
+export interface TickerEvents {
+  earnings_date: string | null;
+  earnings_estimated: boolean;
+  ex_dividend_date: string | null;
+  available: boolean;
+}
+
+export interface EventsResponse {
+  events: Record<string, TickerEvents>;
+}

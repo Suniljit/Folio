@@ -1,5 +1,6 @@
 import { RollHistory } from "./RollHistory";
 import { Button } from "./ui/button";
+import { earningsText, useTickerEvents } from "../events";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
 import { contractName, positionTheta, shortDate } from "../trades";
 import type { OptionTrade } from "../types";
@@ -48,6 +49,10 @@ export function TradePanel({
   const isOpen = trade.status === "open";
   const isShort = trade.direction === "short";
   const key = trade.clientKey;
+  const events = useTickerEvents(trade.ticker);
+  // A failed lookup must not read as "no date coming".
+  const noDate = events?.available ? "none announced" : "n/a";
+  const exDividend = events?.ex_dividend_date;
   const name = contractName(trade);
   const opened = trade.rolls[0]?.old_premium ?? trade.entry_price;
   const premium = trade.buy_price + (isShort ? trade.total_rolls_credit : 0);
@@ -120,6 +125,12 @@ export function TradePanel({
           ["Theta per day (position)", fmtPL(positionTheta(trade))],
           ["Time value left (per share)", fmtUSD(trade.extrinsic_value)],
           ["Breakeven", fmtUSD(trade.breakeven)],
+          ...(isOpen
+            ? ([
+                ["Next earnings", earningsText(events, true) ?? noDate],
+                ["Next ex-dividend", exDividend ? shortDate(exDividend, true) : noDate],
+              ] as [string, string][])
+            : []),
           ["Buying power", fmtUSD(trade.buying_power)],
           ["Return on buying power", fmtPct(trade.roi)],
           ...(isOpen

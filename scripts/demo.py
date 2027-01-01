@@ -27,6 +27,9 @@ OPTION_QUOTES = {
     ("GOOGL", 165.0): (2.40, -0.31, -0.11),
 }
 
+# ticker -> days until (earnings, ex-dividend date)
+EVENT_DAYS = {"AAPL": (27, 12), "MSFT": (26, None), "NVDA": (3, None), "AMD": (33, None)}
+
 
 class MemoryKeyring(KeyringBackend):
     """Keeps anything saved on the Settings page out of the real Keychain."""
@@ -62,8 +65,10 @@ COMPANIES = {
 
 
 def use_fake_prices() -> None:
+    from backend import events
     from backend.api import companies, holdings, options_trades
     from backend.companies import Company
+    from backend.flags import market_today
     from backend.ibkr_client import OptionQuote
 
     def fetch_prices(tickers: list[str]) -> dict[str, float | None]:
@@ -81,15 +86,24 @@ def use_fake_prices() -> None:
     def get_company(ticker: str) -> Company:
         return Company(*COMPANIES.get(ticker, ("", "")))
 
+    def fetch_events(ticker: str) -> events.RawEvents:
+        today = market_today()
+        earnings, ex_dividend = EVENT_DAYS.get(ticker, (None, None))
+        return events.RawEvents(
+            earnings=() if earnings is None else (today + timedelta(days=earnings),),
+            ex_dividend=None if ex_dividend is None else today + timedelta(days=ex_dividend),
+        )
+
     # setattr, because the fakes are deliberately different function objects.
     for module, fake in [
+        (events, fetch_events),
         (holdings, fetch_prices),
         (companies, get_company),
         (options_trades, fetch_prices),
         (options_trades, fetch_option_quote),
         (options_trades, ensure_connected),
     ]:
-        setattr(module, fake.__name__, fake)
+        setattr(module, "_fetch" if module is events else fake.__name__, fake)
 
 
 def seed() -> None:
