@@ -126,10 +126,10 @@ export function ResultsSection() {
           <span className="refresh-caption">
             Closed, expired and assigned trades, after fees, in the month each one finished.
           </span>
-          {data.total.assigned > 0 && (
+          {data.total.unsold > 0 && (
             <span className="refresh-caption">
-              {data.total.assigned} assigned {data.total.assigned === 1 ? "trade" : "trades"}: a
-              share sale is counted only if recorded as a roll or typed in.
+              {data.total.unsold} assigned {data.total.unsold === 1 ? "put has" : "puts have"} no
+              share sale price, so only the premium is counted. Edit the trade to add it.
             </span>
           )}
         </>

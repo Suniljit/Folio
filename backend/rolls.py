@@ -45,6 +45,13 @@ def roll_net(roll: OptionRoll) -> float:
     return round(sum(m.amount for m in roll_movements(roll)), 2)
 
 
+def share_gain(trade: OptionTrade) -> float:
+    """Made or lost selling the shares an assigned put delivered at the strike."""
+    if trade.status != "assigned" or trade.share_sale_price is None:
+        return 0.0
+    return _dollars(trade.share_sale_price - trade.strike, trade.contracts)
+
+
 def cash_movements(trade: OptionTrade, rolls: list[OptionRoll]) -> list[CashMovement]:
     """Every dated cash movement of a trade, oldest first.
 
@@ -59,14 +66,17 @@ def cash_movements(trade: OptionTrade, rolls: list[OptionRoll]) -> list[CashMove
         cost = _dollars(trade.close_price, trade.contracts)
         date = trade.close_date or trade.expiration_date
         movements.append(CashMovement(date, "close", -sign * cost))
+    if trade.status == "assigned" and trade.share_sale_price is not None:
+        movements.append(CashMovement(end_date(trade), "shares", share_gain(trade)))
     return movements
 
 
 def finished_pl(trade: OptionTrade, rolls: list[OptionRoll]) -> float:
     """P/L of a trade that is no longer open: all its cash, less all its fees.
 
-    The same figure as the trade's total P/L. An assigned trade only includes the
-    gain or loss on the shares if it was recorded as a roll or typed in.
+    The same figure as the trade's total P/L. An assigned put includes the gain or
+    loss on the shares only once their sale price is entered (or typed in as roll
+    credit, on older trades).
     """
     cash = sum(m.amount - m.fees for m in cash_movements(trade, rolls))
     return round(cash + trade.rolls_credit, 2)

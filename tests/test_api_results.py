@@ -64,7 +64,7 @@ def test_adds_up_finished_trades(client):
         "label": "Total",
         "trades": 2,
         "wins": 1,
-        "assigned": 0,
+        "unsold": 0,
         "pl": 198.0,
         # 198 over 10,000 for one month and 10,000 for half a month.
         "return_per_month": pytest.approx(198 / 15000),
@@ -102,3 +102,29 @@ def test_rolled_trade_matches_its_own_total(client):
 
 def test_open_trade_has_no_return_per_month(client):
     assert create(client)["return_per_month"] is None
+
+
+def test_assigned_put_counts_the_share_sale_once_entered(client):
+    trade = create(client, status="assigned", close_date="2026-10-31")
+    assert (trade["total_pl"], results(client)["total"]["unsold"]) == (499.0, 1)
+
+    sold = client.put(
+        f"/api/options-trades/{trade['id']}", json=trade | {"share_sale_price": 92.0}
+    ).json()
+
+    # 500 premium, less 8 x 100 on the shares, less 1 in fees.
+    assert sold["total_pl"] == -301.0
+    total = results(client)["total"]
+    assert (total["pl"], total["wins"], total["unsold"]) == (-301.0, 0, 0)
+    # Premium income still leaves the shares out.
+    assert client.get("/api/insights/premium").json()["total"] == 499.0
+
+
+def test_share_sale_price_is_dropped_unless_a_sold_put_is_assigned(client):
+    assert create(client, status="expired", share_sale_price=92.0)["share_sale_price"] is None
+    assert (
+        create(client, status="assigned", option_type="call", share_sale_price=92.0)[
+            "share_sale_price"
+        ]
+        is None
+    )

@@ -71,6 +71,8 @@ export interface OptionTrade {
   status: TradeStatus;
   close_date: string;
   close_price: number | null;
+  // Assigned sold puts only, per share.
+  share_sale_price: number | null;
   entry_value: number;
   remaining_dte: number;
   current_price: number | null;
@@ -113,6 +115,7 @@ export type OptionTradeFields = Pick<
   | "status"
   | "close_date"
   | "close_price"
+  | "share_sale_price"
 >;
 
 export interface OptionTradesResponse {
@@ -202,7 +205,7 @@ export interface ResultGroup {
   label: string; // "Total", YYYY-MM, ticker or origin
   trades: number;
   wins: number;
-  assigned: number;
+  unsold: number; // assigned puts with no share sale price
   pl: number;
   return_per_month: number | null;
 }

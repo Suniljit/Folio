@@ -8,7 +8,7 @@ const group = (label: string, pl: number) => ({
   label,
   trades: 2,
   wins: 1,
-  assigned: 0,
+  unsold: 0,
   pl,
   return_per_month: 0.0125,
 });

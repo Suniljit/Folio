@@ -95,7 +95,7 @@ The top of the Income tab adds up your finished trades (closed, expired or assig
 - **Won:** how many of those trades made money.
 - **Return per month:** profit divided by the buying power and the number of 30-day months it was tied up. A trade open for less than a day counts as one day.
 
-An assigned trade includes what you made or lost selling the shares only if that sale was recorded as a roll or typed into Other Roll Credit. Otherwise it shows the premium alone.
+When you click **Assigned** on a sold put, Folio asks what you sold the shares for. The gain or loss against the strike is part of that trade's total P/L. If you have not sold them yet, leave it blank and add it later by editing the trade (**Shares sold at**). Leave it blank too if an older trade already has the share loss in Other Roll Credit, or it counts twice. An IBKR import fills it in when it finds the share sale.
 
 ## Premium income by month and ticker
 

@@ -40,6 +40,7 @@ export function makeOptionTrade(overrides: Partial<OptionTrade> = {}): OptionTra
     status: "open",
     close_date: "",
     close_price: null,
+    share_sale_price: null,
     entry_value: 625,
     remaining_dte: 17,
     current_price: 5.5,

@@ -161,3 +161,30 @@ def test_import_stops_when_the_backup_fails(ready):
 
     assert response.status_code == 503
     assert trades(ready) == []
+
+
+def test_import_keeps_a_share_price_typed_by_hand(ready):
+    rows = [sold(), option("BUY", "C", "20260220", 100, "20260220", 0, notes="A")]
+    run(ready, preview(ready, *rows))
+    [t] = trades(ready)
+    assert (t["status"], t["share_sale_price"]) == ("assigned", None)
+    ready.put(f"/api/options-trades/{t['id']}", json=t | {"share_sale_price": 92.0})
+
+    # A later statement adds to what was imported, but shows no share sale.
+    found = preview(ready, *rows)
+    run(ready, found)
+
+    [after] = trades(ready)
+    assert after["share_sale_price"] == 92.0
+
+
+def test_import_picks_up_a_later_share_sale(ready):
+    rows = [sold(), option("BUY", "C", "20260220", 100, "20260220", 0, notes="A")]
+    run(ready, preview(ready, *rows))
+
+    found = preview(ready, *rows, stock("SELL", "20260223", 92))
+
+    assert [c["action"] for c in found] == ["update"]
+    assert run(ready, found) == {"created": 0, "updated": 1}
+    [t] = trades(ready)
+    assert t["share_sale_price"] == 92.0

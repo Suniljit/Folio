@@ -125,7 +125,11 @@ def _result_group(label: str, rows: list[tuple[OptionTrade, float]]) -> ResultGr
         label=label,
         trades=len(rows),
         wins=sum(pl > 0 for _, pl in rows),
-        assigned=sum(t.status == "assigned" for t, _ in rows),
+        unsold=sum(
+            (t.status, t.direction, t.option_type) == ("assigned", "short", "put")
+            and t.share_sale_price is None
+            for t, _ in rows
+        ),
         pl=round(sum(pl for _, pl in rows), 2),
         return_per_month=sum(pl for pl, _ in timed) / capital if capital else None,
     )

@@ -36,6 +36,8 @@ class OptionTrade(SQLModel, table=True):
     status: str = Field(default="open")
     close_date: str = Field(default="")
     close_price: Optional[float] = Field(default=None)
+    # Per share, for a sold put that was assigned: what the shares were sold for.
+    share_sale_price: Optional[float] = Field(default=None)
 
 
 class OptionRoll(SQLModel, table=True):
