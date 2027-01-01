@@ -30,6 +30,7 @@ function holdingRow(
     total_cost: 4001.5,
     market_value: 6306.4,
     unrealized_pl: 2304.9,
+    unrealized_pct: 0.576,
     ...overrides,
   };
 }

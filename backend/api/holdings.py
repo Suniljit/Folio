@@ -40,6 +40,9 @@ def _to_out(h: Holding, current_price: float | None) -> HoldingOut:
         total_cost=total_cost,
         market_value=market_value,
         unrealized_pl=unrealized_pl,
+        unrealized_pct=(
+            unrealized_pl / total_cost if unrealized_pl is not None and total_cost > 0 else None
+        ),
     )
 
 

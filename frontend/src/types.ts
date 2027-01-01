@@ -10,6 +10,7 @@ export interface Holding {
   total_cost: number;
   market_value: number | null;
   unrealized_pl: number | null;
+  unrealized_pct: number | null;
 }
 
 export interface Totals {
