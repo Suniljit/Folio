@@ -43,7 +43,7 @@ Click a position to open its panel.
 
 - **Close:** enter the price per share you paid to buy it back (or sold it for), the date and any closing fees.
 - **Expired:** shown on or after the expiry date. One click, with **Undo** in the message that follows.
-- **Assigned:** for sold options. One click, with **Undo**. Add or remove the shares on the Stocks tab yourself.
+- **Assigned:** for sold options. One click, with **Undo**. It records the result only; your holdings are not changed.
 
 ---
 

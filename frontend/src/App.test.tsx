@@ -122,7 +122,7 @@ describe("App", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
 
     expect(await screen.findByText("Apple")).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("App", () => {
     );
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /\+ add holding/i }));
@@ -159,7 +159,7 @@ describe("App", () => {
     mockedUpdateHolding.mockResolvedValue(holdingRow({ fees: 9.9 }));
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /edit/i }));
@@ -182,7 +182,7 @@ describe("App", () => {
     mockedDeleteHolding.mockResolvedValue(undefined);
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /edit/i }));
@@ -197,7 +197,7 @@ describe("App", () => {
   it("does not render a Save Changes button", async () => {
     render(<App />);
 
-    await screen.findByText("Apple");
+    await screen.findByText("1 holding");
     expect(screen.queryByRole("button", { name: /save changes/i })).not.toBeInTheDocument();
   });
 
@@ -206,7 +206,7 @@ describe("App", () => {
     const user = userEvent.setup({ delay: null });
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /\+ add holding/i }));
@@ -223,21 +223,21 @@ describe("App", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
 
-    mockedGetHoldings.mockResolvedValue(response({ current_price: 400 }));
+    mockedGetHoldings.mockResolvedValue(response({ market_value: 8000 }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
 
-    expect(await screen.findByText("$400.00")).toBeInTheDocument();
+    expect(await screen.findByText("$8,000.00")).toBeInTheDocument();
   });
 
   it("loads and displays option trades on the Trades tab", async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Options" }));
 
     expect(await screen.findByText("NVDA 195 P")).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("App", () => {
     mockedCreateOptionTrade.mockResolvedValue(tradeRow({ id: 2, origin: "Adam", ticker: "MSFT" }));
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /new trade/i }));
@@ -268,7 +268,7 @@ describe("App", () => {
     mockedDeleteOptionTrade.mockResolvedValue(undefined);
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Options" }));
     await user.click(await screen.findByText("NVDA 195 P"));
     await user.click(screen.getByRole("button", { name: "Edit details" }));
@@ -285,7 +285,7 @@ describe("App", () => {
     const user = userEvent.setup({ delay: null });
     render(<App />);
 
-    await screen.findByText("AAPL");
+    await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByText("NVDA 195 P");
     await user.click(screen.getByRole("button", { name: /new trade/i }));
@@ -472,5 +472,36 @@ describe("App theme", () => {
     expect(localStorage.getItem("folio-theme")).toBe("light");
     expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
     localStorage.clear();
+  });
+});
+
+describe("Today screen", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mockedGetHoldings.mockResolvedValue(response());
+    mockedGetOptionTrades.mockResolvedValue(
+      tradeResponse({ flags: ["past_strike"], underlying_price: 190, strike_distance: -0.026 }),
+    );
+  });
+
+  it("names what needs action and offers the next step", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByText("Needs action (1)")).toBeInTheDocument();
+    expect(screen.getByText(/2\.6% below strike/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Roll" }));
+
+    expect(screen.getByRole("dialog", { name: "Roll NVDA 195 P" })).toBeInTheDocument();
+  });
+
+  it("opens the position on the Options screen", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: /NVDA 195 P/ }));
+
+    expect(screen.getByRole("complementary", { name: "NVDA 195 P details" })).toBeInTheDocument();
   });
 });
