@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter
 
 from backend.api.holdings import read_holdings
@@ -8,6 +10,7 @@ from backend.schemas import (
     ExposureResponse,
     PremiumMonth,
     PremiumResponse,
+    ProfitPoint,
     ResultGroup,
     ResultsResponse,
     TickerExposure,
@@ -135,6 +138,30 @@ def _result_group(label: str, rows: list[tuple[OptionTrade, float]]) -> ResultGr
     )
 
 
+def _running_profit(rows: list[tuple[OptionTrade, float]]) -> list[ProfitPoint]:
+    days: dict[str, float] = {}
+    for t, pl in rows:
+        days[end_date(t)] = days.get(end_date(t), 0.0) + pl
+    points = []
+    total = 0.0
+    for day, pl in sorted(days.items()):
+        total += pl
+        points.append(ProfitPoint(date=day, pl=round(pl, 2), total=round(total, 2)))
+    return points
+
+
+def _average(values: list[float]) -> float | None:
+    return round(sum(values) / len(values), 2) if values else None
+
+
+def _days_held(trade: OptionTrade) -> int | None:
+    try:
+        opened = date.fromisoformat(trade.open_date)
+        return (date.fromisoformat(end_date(trade)) - opened).days
+    except ValueError:
+        return None
+
+
 @router.get("/results", response_model=ResultsResponse)
 def read_results() -> ResultsResponse:
     """Profit and loss of finished trades, in the month each one finished."""
@@ -155,6 +182,10 @@ def read_results() -> ResultsResponse:
 
     return ResultsResponse(
         total=_result_group("Total", rows),
+        running=_running_profit(rows),
+        average_win=_average([pl for _, pl in rows if pl > 0]),
+        average_loss=_average([pl for _, pl in rows if pl < 0]),
+        average_days_held=_average([d for t, _ in rows if (d := _days_held(t)) is not None]),
         by_month=sorted(grouped(lambda t: end_date(t)[:7]), key=lambda g: g.label, reverse=True),
         by_ticker=sorted(grouped(lambda t: t.ticker.upper()), key=lambda g: (-g.pl, g.label)),
         by_origin=sorted(grouped(lambda t: t.origin), key=lambda g: (-g.pl, g.label)),

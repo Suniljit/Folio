@@ -210,7 +210,18 @@ export interface ResultGroup {
   return_per_month: number | null;
 }
 
+/** One day on which trades finished; `total` is the running profit up to then. */
+export interface ProfitPoint {
+  date: string;
+  pl: number;
+  total: number;
+}
+
 export interface ResultsResponse {
+  running: ProfitPoint[];
+  average_win: number | null;
+  average_loss: number | null;
+  average_days_held: number | null;
   total: ResultGroup;
   by_month: ResultGroup[];
   by_ticker: ResultGroup[];

@@ -128,3 +128,35 @@ def test_share_sale_price_is_dropped_unless_a_sold_put_is_assigned(client):
         ]
         is None
     )
+
+
+def test_running_profit_and_usual_sizes(client):
+    # Two trades finish on the same day, one of them later at a loss.
+    create(client, status="expired", close_date="2026-10-31")
+    create(client, ticker="AAPL", status="expired", close_date="2026-10-31")
+    create(
+        client,
+        ticker="AMD",
+        status="closed",
+        close_date="2026-11-10",
+        close_price=8.0,
+        expiration_date="2026-12-18",
+    )
+
+    body = results(client)
+
+    assert body["running"] == [
+        {"date": "2026-10-31", "pl": 998.0, "total": 998.0},
+        {"date": "2026-11-10", "pl": -301.0, "total": 697.0},
+    ]
+    assert (body["average_win"], body["average_loss"]) == (499.0, -301.0)
+    assert body["average_days_held"] == pytest.approx(33.33)
+
+
+def test_no_running_profit_without_finished_trades(client):
+    create(client)
+
+    body = results(client)
+
+    assert body["running"] == []
+    assert body["average_win"] is body["average_loss"] is body["average_days_held"] is None

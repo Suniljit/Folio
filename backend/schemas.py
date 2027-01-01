@@ -543,8 +543,21 @@ class ResultGroup(BaseModel):
     return_per_month: float | None
 
 
+class ProfitPoint(BaseModel):
+    """One day on which trades finished. total is the running profit up to then."""
+
+    date: str
+    pl: float
+    total: float
+
+
 class ResultsResponse(BaseModel):
     total: ResultGroup
+    running: list[ProfitPoint]
+    # None when there is no such trade. A trade that broke even is neither.
+    average_win: float | None
+    average_loss: float | None
+    average_days_held: float | None
     by_month: list[ResultGroup]
     by_ticker: list[ResultGroup]
     by_origin: list[ResultGroup]

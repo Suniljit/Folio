@@ -101,6 +101,8 @@ The dates come from Yahoo Finance. An ex-dividend date usually appears only afte
 
 On the left at the top of the Income tab, this adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
 
+Above the table, a line shows your running profit as trades finished (point at it to read a day), and under it the average win, average loss and average days held. It shows whether one bad trade has undone many good ones.
+
 - **Profit/loss:** the same figure as each trade's total P/L, counted in the month the trade finished.
 - **Won:** how many of those trades made money.
 - **Return per month:** profit divided by the buying power and the number of 30-day months it was tied up. A trade open for less than a day counts as one day.

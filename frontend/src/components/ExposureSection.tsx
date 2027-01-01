@@ -9,7 +9,7 @@ const REFRESH_INTERVAL_MS = 30_000;
 const columns = ["Ticker", "Shares value", "Puts if assigned", "Buying power", "Exposure", "Share"];
 
 const headerClass =
-  "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";
+  "h-auto whitespace-normal px-1 py-3.5 text-xs font-medium text-muted-foreground first:pl-5 last:pr-5";
 
 function percent(share: number | null): string {
   return share === null ? "n/a" : `${(share * 100).toFixed(1)}%`;
@@ -61,9 +61,7 @@ export function ExposureSection() {
                     key={row.ticker}
                     className="border-b-[var(--row-separator)] hover:bg-transparent"
                   >
-                    <TableCell className="py-2 pr-1 pl-5 font-semibold text-[var(--color-brand)]">
-                      {row.ticker}
-                    </TableCell>
+                    <TableCell className="py-2 pr-1 pl-5 font-semibold">{row.ticker}</TableCell>
                     <TableCell className="cell-computed px-1 py-2">
                       {fmtUSD(row.shares_value)}
                     </TableCell>

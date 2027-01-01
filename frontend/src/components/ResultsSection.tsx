@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getResults } from "../api";
 import { fmtPct, fmtPL, plClass } from "../format";
+import { ProfitChart } from "./ProfitChart";
 import type { ResultGroup, ResultsResponse } from "../types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
@@ -13,7 +14,7 @@ const VIEWS = [
 ] as const;
 
 const headerClass =
-  "h-auto px-3 py-3.5 text-right text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 first:text-left last:pr-5";
+  "h-auto px-3 py-3.5 text-right text-xs font-medium text-muted-foreground first:pl-5 first:text-left last:pr-5";
 
 const cellClass = "cell-computed px-3 py-2 text-right last:pr-5";
 
@@ -79,6 +80,7 @@ export function ResultsSection() {
       {failed && <span className="refresh-caption">Could not load finished trades.</span>}
       {data && (
         <>
+          {data.total.trades > 0 && <ProfitChart results={data} />}
           <div className="trade-filters" role="group" aria-label="Group results by">
             {VIEWS.map((v) => (
               <button

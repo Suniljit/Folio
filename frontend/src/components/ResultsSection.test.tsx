@@ -17,6 +17,13 @@ describe("ResultsSection", () => {
   it("switches between month, ticker and origin", async () => {
     vi.spyOn(api, "getResults").mockResolvedValue({
       total: group("Total", 300),
+      running: [
+        { date: "2026-10-02", pl: -100, total: -100 },
+        { date: "2026-11-05", pl: 400, total: 300 },
+      ],
+      average_win: 400,
+      average_loss: -100,
+      average_days_held: 21.4,
       by_month: [group("2026-11", 300)],
       by_ticker: [group("NVDA", 300)],
       by_origin: [group("Adam", 300)],
@@ -26,6 +33,12 @@ describe("ResultsSection", () => {
 
     expect(await screen.findByText("Nov 2026")).toBeInTheDocument();
     expect(screen.getAllByText("+1.25%")).toHaveLength(2);
+
+    const chart = screen.getByRole("img", { name: /running profit/i });
+    expect(chart).toHaveAccessibleName(/\+\$300\.00/);
+    expect(screen.getByText("+$400.00")).toBeInTheDocument();
+    expect(screen.getByText("-$100.00")).toBeInTheDocument();
+    expect(screen.getByText("21 days")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "By origin" }));
 
