@@ -1,11 +1,15 @@
 """All trades here are made up."""
 
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from backend.api.ibkr_import import _to_trade
 from backend.ibkr_client import OptionQuote
 from backend.ibkr_flex import FlexError, parse_statement
+from backend.ibkr_import import ImportedTrade
+from backend.models import OptionTrade
 from tests.test_ibkr_import import option, stock
 
 
@@ -188,3 +192,25 @@ def test_import_picks_up_a_later_share_sale(ready):
     assert run(ready, found) == {"created": 0, "updated": 1}
     [t] = trades(ready)
     assert t["share_sale_price"] == 92.0
+
+
+@pytest.mark.parametrize(("option_type", "expected"), [("put", 9000.0), ("call", 10000.0)])
+def test_reimported_roll_moves_buying_power_for_a_put_only(option_type, expected):
+    fields: dict[str, Any] = dict(
+        ticker="NVDA",
+        option_type=option_type,
+        direction="short",
+        open_date="2026-11-02",
+        expiration_date="2027-02-19",
+        entry_price=3.0,
+        buy_price=500.0,
+        contracts=1,
+        fees=0.0,
+        status="open",
+        close_date="",
+        close_price=None,
+    )
+    existing = OptionTrade(strike=100, buying_power=10000, **fields)
+    imported = ImportedTrade(strike=90, execution_ids=set(), **fields)
+
+    assert _to_trade(imported, "Sunil", existing).buying_power == expected
