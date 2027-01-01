@@ -144,7 +144,6 @@ The Income tab lists each ticker you hold or have an open option trade on:
 
 - **Shares value:** what your shares are worth now.
 - **Puts if assigned:** strike x 100 x contracts for your open short puts.
-- **Buying power:** the buying power entered on your open trades.
 - **Exposure:** shares value plus puts if assigned. Calls and long options are not included.
 - **Share:** that ticker's part of your total exposure.
 

@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 
 const REFRESH_INTERVAL_MS = 30_000;
 
-const columns = ["Ticker", "Shares value", "Puts if assigned", "Buying power", "Exposure", "Share"];
+const columns = ["Ticker", "Shares value", "Puts if assigned", "Exposure", "Share"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-xs font-medium text-muted-foreground first:pl-5 last:pr-5";
@@ -69,9 +69,6 @@ export function ExposureSection() {
                       {fmtUSD(row.put_obligation)}
                     </TableCell>
                     <TableCell className="cell-computed px-1 py-2">
-                      {fmtUSD(row.buying_power)}
-                    </TableCell>
-                    <TableCell className="cell-computed px-1 py-2">
                       {fmtUSD(row.exposure)}
                     </TableCell>
                     <TableCell className="cell-computed py-2 pr-5 pl-1">
@@ -94,9 +91,6 @@ export function ExposureSection() {
                       {fmtUSD(data.total_put_obligation)}
                     </TableCell>
                     <TableCell className="cell-computed px-1 py-2">
-                      {fmtUSD(data.total_buying_power)}
-                    </TableCell>
-                    <TableCell className="cell-computed px-1 py-2">
                       {fmtUSD(data.total_exposure)}
                     </TableCell>
                     <TableCell />
@@ -107,7 +101,7 @@ export function ExposureSection() {
           </div>
           <span className="refresh-caption">
             Exposure is share value plus what open short puts would cost if assigned. Calls and long
-            options count toward buying power only.
+            options are not included.
           </span>
           {data.unpriced_tickers.length > 0 && (
             <span className="refresh-caption">
