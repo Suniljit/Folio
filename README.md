@@ -138,4 +138,4 @@ Frontend (run from `frontend/`):
 
 ## Further reading
 
-See [`INDEX.md`](INDEX.md) for a full map of all documentation, including [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md) for IBKR/TWS setup.
+See the [user guide](docs/user-guide.md), the decision records in [docs/adr](docs/adr), and [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md) for IBKR/TWS setup.

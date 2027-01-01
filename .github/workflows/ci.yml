@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 jobs:
   backend:
@@ -49,6 +51,9 @@ jobs:
 
       - name: Format check (prettier)
         run: npm --prefix frontend run format:check
+
+      - name: Type check and build (tsc, vite)
+        run: npm --prefix frontend run build
 
       - name: Run tests (vitest)
         run: npm --prefix frontend run test
