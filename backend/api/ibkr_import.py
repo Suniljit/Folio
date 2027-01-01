@@ -1,12 +1,13 @@
 """Import option trades from IBKR: preview what was fetched, then save the chosen ones."""
 
 import hashlib
+import sqlite3
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
 
-from backend import db, ibkr_flex, settings
+from backend import backup, db, ibkr_flex, settings
 from backend.api import options_trades
 from backend.ibkr_import import ImportedTrade, build_trades
 from backend.models import OptionRoll, OptionTrade
@@ -191,6 +192,14 @@ def run_import(payload: ImportIn) -> ImportOut:
         items.append((trade_id, trade, rolls, candidate.execution_ids))
         created += action == "new"
         updated += action == "update"
+    if items:
+        # An import can replace saved trades, so it goes ahead only with a copy in hand.
+        try:
+            backup.back_up()
+        except (OSError, sqlite3.Error) as exc:
+            raise HTTPException(
+                status_code=503, detail="Could not back up your data, so nothing was imported."
+            ) from exc
     db.save_ibkr_import(items)
     options_trades._price_cache.clear()
     return ImportOut(created=created, updated=updated)

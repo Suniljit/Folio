@@ -127,6 +127,16 @@ A ticker with no share price shows `n/a` and is left out of the total exposure.
 
 ---
 
+## Backups
+
+Folio copies your database by itself: each time it starts, once an hour while it runs, and just before an IBKR import. A copy is skipped if nothing has changed. It keeps the 10 newest copies and the last copy of each of the past 30 days that had a change.
+
+The copies are in `~/Library/Application Support/Folio/backups` for the Mac app, or `backups/` beside `portfolio.db` otherwise.
+
+To restore one: quit Folio (Cmd+Q), move `portfolio.db` somewhere safe, copy the backup you want into its place and rename it `portfolio.db`, then open Folio.
+
+---
+
 ## Price refresh
 
 Prices update automatically every **30 seconds**. A small toast notification appears bottom-right of the dashboard on each save, and also whenever an auto-refresh discards unsaved edits (see below).

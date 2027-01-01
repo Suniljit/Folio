@@ -1,5 +1,6 @@
 # Ignore the database file
 portfolio.db
+backups/
 settings.json
 settings.tmp
 
