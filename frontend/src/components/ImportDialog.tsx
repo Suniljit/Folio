@@ -32,7 +32,7 @@ interface ImportDialogProps {
 }
 
 export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
-  const [startDate, setStartDate] = useState(`${new Date().getFullYear()}-01-01`);
+  const [startDate, setStartDate] = useState(`${new Date().getFullYear() - 1}-01-01`);
   const [origin, setOrigin] = useState(ORIGINS[0]);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
