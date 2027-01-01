@@ -1,3 +1,6 @@
+import { Moon, Sun } from "lucide-react";
+import { useState } from "react";
+import { applyTheme, savedTheme } from "../theme";
 import { Button } from "./ui/button";
 import { nyseOpen, useClockTick, zoneDate, zoneTime } from "../hooks/useClock";
 
@@ -40,6 +43,28 @@ interface TopBarProps {
   onNewTrade: () => void;
 }
 
+function ThemeToggle() {
+  const [theme, setTheme] = useState(savedTheme);
+  const next = theme === "dark" ? "light" : "dark";
+  const Icon = next === "light" ? Sun : Moon;
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={`Switch to ${next} mode`}
+      title={`Switch to ${next} mode`}
+      onClick={() => {
+        applyTheme(next);
+        setTheme(next);
+      }}
+    >
+      <Icon />
+    </Button>
+  );
+}
+
 export function TopBar({ active, onChange, onNewTrade }: TopBarProps) {
   return (
     <header className="top-bar">
@@ -58,6 +83,7 @@ export function TopBar({ active, onChange, onNewTrade }: TopBarProps) {
         ))}
       </nav>
       <Clocks />
+      <ThemeToggle />
       <Button type="button" variant="brand" onClick={onNewTrade}>
         + New trade
       </Button>

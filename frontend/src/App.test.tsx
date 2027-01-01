@@ -458,3 +458,19 @@ describe("App one-click actions", () => {
     );
   });
 });
+
+describe("App theme", () => {
+  it("switches to light mode and remembers it", async () => {
+    const user = userEvent.setup();
+    mockedGetHoldings.mockResolvedValue(response());
+    mockedGetOptionTrades.mockResolvedValue(tradeResponse());
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "Switch to light mode" }));
+
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("folio-theme")).toBe("light");
+    expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
+    localStorage.clear();
+  });
+});

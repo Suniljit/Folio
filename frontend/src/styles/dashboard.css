@@ -322,7 +322,7 @@
 
 .market-status.open {
   color: var(--color-positive);
-  background: rgb(62 207 142 / 0.14);
+  background: var(--color-positive-bg);
 }
 
 .market-status.closed {
@@ -477,4 +477,15 @@
   cursor: pointer;
   font-size: 13px;
   color: var(--color-muted);
+}
+
+.type-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.type-buttons .trade-filter {
+  padding-inline: 0;
+  white-space: nowrap;
 }
