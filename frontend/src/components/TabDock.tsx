@@ -1,4 +1,4 @@
-export type Tab = "dashboard" | "holdings" | "trades";
+export type Tab = "dashboard" | "holdings" | "trades" | "income";
 
 interface TabDockProps {
   active: Tab;
@@ -9,6 +9,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "holdings", label: "Holdings" },
   { id: "trades", label: "Trades" },
+  { id: "income", label: "Income" },
 ];
 
 export function TabDock({ active, onChange }: TabDockProps) {

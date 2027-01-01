@@ -291,3 +291,22 @@ class OptionTradeOut(BaseModel):
 class OptionTradesResponse(BaseModel):
     option_trades: list[OptionTradeOut]
     ibkr_connected: bool = True
+
+
+class TickerExposure(BaseModel):
+    ticker: str
+    shares_value: float | None
+    put_obligation: float
+    buying_power: float
+    exposure: float | None
+    share_of_total: float | None
+
+
+class ExposureResponse(BaseModel):
+    """total_exposure leaves out the tickers listed in unpriced_tickers."""
+
+    tickers: list[TickerExposure]
+    total_exposure: float
+    total_put_obligation: float
+    total_buying_power: float
+    unpriced_tickers: list[str]

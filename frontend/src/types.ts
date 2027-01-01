@@ -83,3 +83,21 @@ export interface OptionTradesResponse {
   option_trades: Omit<OptionTrade, "clientKey">[];
   ibkr_connected: boolean;
 }
+
+export interface TickerExposure {
+  ticker: string;
+  shares_value: number | null;
+  put_obligation: number;
+  buying_power: number;
+  exposure: number | null;
+  share_of_total: number | null;
+}
+
+export interface ExposureResponse {
+  tickers: TickerExposure[];
+  // Leaves out the tickers listed in unpriced_tickers.
+  total_exposure: number;
+  total_put_obligation: number;
+  total_buying_power: number;
+  unpriced_tickers: string[];
+}

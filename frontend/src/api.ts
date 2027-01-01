@@ -1,4 +1,5 @@
 import type {
+  ExposureResponse,
   Holding,
   HoldingsResponse,
   OptionTrade,
@@ -101,4 +102,10 @@ export async function updateOptionTrade(
 export async function deleteOptionTrade(id: number): Promise<void> {
   const res = await fetch(`/api/options-trades/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`DELETE /api/options-trades/${id} failed: ${res.status}`);
+}
+
+export async function getExposure(): Promise<ExposureResponse> {
+  const res = await fetch("/api/insights/exposure");
+  if (!res.ok) throw new Error(`GET /api/insights/exposure failed: ${res.status}`);
+  return res.json();
 }
