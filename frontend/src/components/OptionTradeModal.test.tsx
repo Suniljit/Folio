@@ -11,7 +11,7 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Buy Price (first premium, $)"), "6.25");
   await user.type(screen.getByLabelText("Buying Power"), "10000");
   await user.type(screen.getByLabelText("Fees"), "1");
-  await user.type(screen.getByLabelText("Roll Credit (negative if paid)"), "-2");
+  await user.type(screen.getByLabelText("Other Roll Credit (not recorded as rolls)"), "-2");
   fireEvent.change(screen.getByLabelText("Open Date"), { target: { value: "2026-06-23" } });
   fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "2026-07-31" } });
 }
