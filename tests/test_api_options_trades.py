@@ -359,3 +359,13 @@ def test_bought_option_has_no_breakeven(client):
 
     assert row["breakeven"] is None
     assert row["pct_of_premium"] == pytest.approx(row["total_pl"] / 625.0)
+
+
+def test_premium_left_is_time_value_per_month_on_buying_power(client):
+    # $6.00 option, $5.00 of it past the strike: only $1.00 is left to earn by holding.
+    quote = _quote(6.0, underlying_price=95.0)
+    with patch("backend.api.options_trades.fetch_option_quote", new=quote):
+        row = client.post("/api/options-trades", json=valid_trade()).json()
+
+    assert row["premium_left"] == 100.0
+    assert row["premium_left_per_month"] == pytest.approx(0.01)

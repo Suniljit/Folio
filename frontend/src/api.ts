@@ -1,5 +1,7 @@
 import type {
+  AlertSettings,
   Company,
+  ConnectionTest,
   EventsResponse,
   ExposureResponse,
   PremiumResponse,
@@ -199,5 +201,35 @@ export async function getCompany(ticker: string): Promise<Company> {
 export async function getEvents(): Promise<EventsResponse> {
   const res = await fetch("/api/events");
   if (!res.ok) throw new Error(`GET /api/events failed: ${res.status}`);
+  return res.json();
+}
+
+export async function testIbkrConnection(fields: {
+  host: string;
+  port: number;
+  client_id: number;
+}): Promise<ConnectionTest> {
+  const res = await fetch("/api/settings/ibkr/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
+}
+
+export async function getAlertSettings(): Promise<AlertSettings> {
+  const res = await fetch("/api/settings/alerts");
+  if (!res.ok) throw new Error(`GET /api/settings/alerts failed: ${res.status}`);
+  return res.json();
+}
+
+export async function saveAlertSettings(fields: AlertSettings): Promise<AlertSettings> {
+  const res = await fetch("/api/settings/alerts", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) return parseValidationError(res);
   return res.json();
 }

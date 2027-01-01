@@ -1,3 +1,4 @@
+import { fmtUSD } from "./format";
 import type { OptionTrade, OptionTradeFields } from "./types";
 
 export function contractName(t: OptionTrade): string {
@@ -43,4 +44,14 @@ export function tradeFields(t: OptionTrade): OptionTradeFields {
     close_price: t.close_price,
     share_sale_price: t.share_sale_price,
   };
+}
+
+/** What holding on could still earn, or null when there is no price to judge by. */
+export function leftToEarn(t: OptionTrade): string | null {
+  if (t.premium_left === null) return null;
+  const rate =
+    t.premium_left_per_month === null
+      ? ""
+      : ` (${(t.premium_left_per_month * 100).toFixed(1)}% a month)`;
+  return `${fmtUSD(t.premium_left)}${rate}`;
 }

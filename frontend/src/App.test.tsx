@@ -84,6 +84,8 @@ function tradeRow(
     delta: -0.32,
     theta: -0.08,
     extrinsic_value: 5.5,
+    premium_left: null,
+    premium_left_per_month: null,
     flags: [],
     rolls: [],
     total_rolls_credit: 0,

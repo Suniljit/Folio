@@ -35,6 +35,36 @@ async def ensure_connected() -> bool:
             return False
 
 
+async def check_connection(host: str, port: int, client_id: int) -> tuple[bool, str]:
+    """Whether TWS accepts these values, with a reason a person can act on."""
+    address = f"{host}:{port}"
+    live = _ib.client
+    # TWS refuses a second connection under the same client ID.
+    if _ib.isConnected() and (live.host, live.port, live.clientId) == (host, port, client_id):
+        return True, f"Connected to TWS at {address}."
+    probe = IB()
+    try:
+        await probe.connectAsync(
+            host, port, clientId=client_id, timeout=_CONNECT_TIMEOUT, readonly=True
+        )
+        return True, f"Connected to TWS at {address}."
+    except ConnectionRefusedError:
+        return (
+            False,
+            f"Nothing answered at {address}. Open TWS and enable its API, or check the port.",
+        )
+    except TimeoutError:
+        return False, (
+            f"TWS at {address} did not reply. Accept the connection in TWS if it asks, "
+            "or try another client ID."
+        )
+    except Exception as exc:
+        logger.warning("IBKR connection test failed ({}): {}", address, exc)
+        return False, f"Could not connect to {address}. Check the host and port."
+    finally:
+        probe.disconnect()
+
+
 def disconnect() -> None:
     if _ib.isConnected():
         _ib.disconnect()
