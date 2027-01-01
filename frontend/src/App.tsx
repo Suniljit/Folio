@@ -90,6 +90,8 @@ export default function App() {
   const modalOpenRef = useRef(anyModalOpen);
 
   modalOpenRef.current = anyModalOpen;
+  // Numbers each holdings request, so a slow older answer can't replace a newer one.
+  const holdingsRequest = useRef(0);
   const rollingTrade = optionTrades.find((t) => t.clientKey === rollingKey);
   const closingTrade = optionTrades.find((t) => t.clientKey === closingKey);
   const assigningTrade = optionTrades.find((t) => t.clientKey === assigningKey);
@@ -104,16 +106,25 @@ export default function App() {
     setIbkrConnected(response.ibkr_connected);
   }, []);
 
+  const refreshHoldings = useCallback(() => {
+    const request = ++holdingsRequest.current;
+    getHoldings().then(
+      (response) => {
+        if (request !== holdingsRequest.current) return;
+        applyResponse(response);
+        setHoldingsLoaded(true);
+        setFailed((f) => ({ ...f, holdings: false }));
+      },
+      () => {
+        if (request !== holdingsRequest.current) return;
+        setFailed((f) => ({ ...f, holdings: true }));
+      },
+    );
+  }, [applyResponse]);
+
   useEffect(() => {
     const refresh = () => {
-      getHoldings().then(
-        (response) => {
-          applyResponse(response);
-          setHoldingsLoaded(true);
-          setFailed((f) => ({ ...f, holdings: false }));
-        },
-        () => setFailed((f) => ({ ...f, holdings: true })),
-      );
+      refreshHoldings();
       getOptionTrades().then(
         (response) => {
           applyOptionTradesResponse(response);
@@ -130,7 +141,7 @@ export default function App() {
     }, REFRESH_INTERVAL_MS);
 
     return () => window.clearInterval(interval);
-  }, [applyResponse, applyOptionTradesResponse]);
+  }, [refreshHoldings, applyOptionTradesResponse]);
 
   type HoldingFields = Pick<
     Holding,
@@ -146,6 +157,7 @@ export default function App() {
     });
     setModal(null);
     toast("Holding added!");
+    refreshHoldings();
   };
 
   const handleEditSubmit = async (fields: HoldingFields) => {
@@ -162,6 +174,7 @@ export default function App() {
     });
     setModal(null);
     toast("Holding updated!");
+    refreshHoldings();
   };
 
   const handleDeleteHolding = async () => {
@@ -174,6 +187,7 @@ export default function App() {
     });
     setModal(null);
     toast("Holding deleted!");
+    refreshHoldings();
   };
 
   const handleAddTradeSubmit = async (fields: OptionTradeFields) => {

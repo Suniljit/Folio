@@ -1,9 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../api";
 import { HoldingRow } from "./HoldingRow";
 import { HoldingsTable } from "./HoldingsTable";
 import { makeHolding } from "../test/fixtures";
+
+vi.mock("../api");
+
+beforeEach(() => {
+  vi.mocked(api.getCompany).mockResolvedValue({ industry: "", description: "" });
+});
 
 describe("HoldingRow", () => {
   it("renders holding fields and computed fields as read-only text", () => {
@@ -18,6 +25,21 @@ describe("HoldingRow", () => {
     expect(screen.getByText("+$2,304.90")).toBeInTheDocument();
     expect(screen.getByText("+57.60%")).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
+  });
+
+  it("says what the company does, and shows all of it on a click", async () => {
+    vi.mocked(api.getCompany).mockResolvedValue({
+      industry: "Consumer Electronics",
+      description: "Apple makes phones.",
+    });
+    const user = userEvent.setup();
+    render(<HoldingRow share={0.25} holding={makeHolding()} onEdit={vi.fn()} />);
+
+    const about = await screen.findByRole("button", { name: /about aapl/i });
+    expect(about).toHaveTextContent("Consumer Electronics · Apple makes phones.");
+    await user.click(about);
+
+    expect(about).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows a negative unrealized P/L in the negative style", () => {

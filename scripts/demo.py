@@ -46,8 +46,24 @@ class MemoryKeyring(KeyringBackend):
         self.store.pop((service, username), None)
 
 
+COMPANIES = {
+    "AAPL": (
+        "Consumer Electronics",
+        "Apple Inc. designs, manufactures and markets smartphones, personal computers, tablets, "
+        "wearables and accessories worldwide. It also sells advertising, cloud, payment and "
+        "subscription services, including the App Store, Apple Music and Apple TV+.",
+    ),
+    "MSFT": (
+        "Software",
+        "Microsoft Corporation develops and supports software, services, devices and solutions "
+        "worldwide, including Office, Azure, Windows, LinkedIn and Xbox.",
+    ),
+}
+
+
 def use_fake_prices() -> None:
-    from backend.api import holdings, options_trades
+    from backend.api import companies, holdings, options_trades
+    from backend.companies import Company
     from backend.ibkr_client import OptionQuote
 
     def fetch_prices(tickers: list[str]) -> dict[str, float | None]:
@@ -62,9 +78,13 @@ def use_fake_prices() -> None:
     async def ensure_connected() -> bool:
         return True
 
+    def get_company(ticker: str) -> Company:
+        return Company(*COMPANIES.get(ticker, ("", "")))
+
     # setattr, because the fakes are deliberately different function objects.
     for module, fake in [
         (holdings, fetch_prices),
+        (companies, get_company),
         (options_trades, fetch_prices),
         (options_trades, fetch_option_quote),
         (options_trades, ensure_connected),

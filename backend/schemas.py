@@ -565,3 +565,10 @@ class PremiumResponse(BaseModel):
     undated_total: float
     totals_by_ticker: dict[str, float]
     total: float
+
+
+class CompanyOut(BaseModel):
+    """Empty strings when Yahoo Finance has nothing on the ticker."""
+
+    industry: str
+    description: str

@@ -9,6 +9,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.api.companies import router as companies_router
 from backend.api.holdings import router as holdings_router
 from backend.api.ibkr_import import router as ibkr_import_router
 from backend.api.insights import router as insights_router
@@ -40,6 +41,7 @@ app.add_middleware(
 )
 
 app.include_router(holdings_router)
+app.include_router(companies_router)
 app.include_router(options_trades_router)
 app.include_router(settings_router)
 app.include_router(ibkr_import_router)
