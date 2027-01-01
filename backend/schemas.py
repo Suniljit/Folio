@@ -88,16 +88,19 @@ class HoldingOut(BaseModel):
     shares_owned: float
     avg_price: float
     fees: float
-    current_price: float
+    current_price: float | None
     total_cost: float
-    market_value: float
-    unrealized_pl: float
+    market_value: float | None
+    unrealized_pl: float | None
 
 
 class Totals(BaseModel):
-    market_value: float
+    """market_value and unrealized_pl cover priced holdings only; None if none are priced."""
+
+    market_value: float | None
     total_cost: float
-    unrealized_pl: float
+    unrealized_pl: float | None
+    unpriced_count: int = 0
 
 
 class HoldingsResponse(BaseModel):
@@ -121,6 +124,29 @@ class OptionTradeIn(BaseModel):
     strike: float
     entry_price: float
     contracts: float
+    status: str = "open"
+    close_date: str = ""
+    close_price: float | None = None
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        v = v.strip().lower()
+        if v not in ("open", "closed", "expired", "assigned"):
+            raise ValueError("Status must be 'open', 'closed', 'expired' or 'assigned'")
+        return v
+
+    @field_validator("close_date")
+    @classmethod
+    def validate_close_date(cls, v: str) -> str:
+        return _optional_date(v, "Close date")
+
+    @field_validator("close_price")
+    @classmethod
+    def validate_close_price(cls, v: float | None) -> float | None:
+        if v is not None and v < 0:
+            raise ValueError("Close price cannot be negative")
+        return v
 
     @field_validator("origin")
     @classmethod
@@ -212,17 +238,24 @@ class OptionTradeIn(BaseModel):
             raise ValueError("Fees cannot be negative")
         return v
 
-    @field_validator("rolls_credit")
-    @classmethod
-    def validate_rolls_credit(cls, v: float) -> float:
-        if v < 0:
-            raise ValueError("Rolls credit cannot be negative")
-        return v
-
     @model_validator(mode="after")
     def validate_date_order(self) -> "OptionTradeIn":
         if date.fromisoformat(self.expiration_date) < date.fromisoformat(self.open_date):
             raise ValueError("Expiration date must not be before open date")
+        return self
+
+    @model_validator(mode="after")
+    def validate_closing_fields(self) -> "OptionTradeIn":
+        if self.status == "open":
+            self.close_date = ""
+        if self.status != "closed":
+            self.close_price = None
+        elif self.close_price is None:
+            raise ValueError("Close price is required for a closed trade")
+        if self.close_date and date.fromisoformat(self.close_date) < date.fromisoformat(
+            self.open_date
+        ):
+            raise ValueError("Close date must not be before open date")
         return self
 
 
@@ -243,13 +276,16 @@ class OptionTradeOut(BaseModel):
     strike: float
     entry_price: float
     contracts: float
+    status: str
+    close_date: str
+    close_price: float | None
     entry_value: float
     remaining_dte: int
-    current_price: float
-    pl_open: float
-    pct_pl: float
-    total_pl: float
-    roi: float
+    current_price: float | None
+    pl_open: float | None
+    pct_pl: float | None
+    total_pl: float | None
+    roi: float | None
 
 
 class OptionTradesResponse(BaseModel):

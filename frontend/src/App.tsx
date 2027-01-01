@@ -19,7 +19,14 @@ import { PageHeader } from "./components/PageHeader";
 import { StatCards } from "./components/StatCards";
 import { TabDock, type Tab } from "./components/TabDock";
 import { Toaster } from "./components/ui/sonner";
-import type { Holding, HoldingsResponse, OptionTrade, OptionTradesResponse, Totals } from "./types";
+import type {
+  Holding,
+  HoldingsResponse,
+  OptionTrade,
+  OptionTradeFields,
+  OptionTradesResponse,
+  Totals,
+} from "./types";
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -39,9 +46,16 @@ function withOptionTradeClientKeys(response: OptionTradesResponse): OptionTrade[
 }
 
 function computeTotals(holdings: Holding[]): Totals {
-  const market_value = holdings.reduce((sum, h) => sum + h.market_value, 0);
-  const total_cost = holdings.reduce((sum, h) => sum + h.total_cost, 0);
-  return { market_value, total_cost, unrealized_pl: market_value - total_cost };
+  const priced = holdings.filter((h) => h.market_value !== null);
+  const nothingPriced = holdings.length > 0 && priced.length === 0;
+  return {
+    market_value: nothingPriced ? null : priced.reduce((sum, h) => sum + (h.market_value ?? 0), 0),
+    total_cost: holdings.reduce((sum, h) => sum + h.total_cost, 0),
+    unrealized_pl: nothingPriced
+      ? null
+      : priced.reduce((sum, h) => sum + (h.unrealized_pl ?? 0), 0),
+    unpriced_count: holdings.length - priced.length,
+  };
 }
 
 export default function App() {
@@ -50,6 +64,7 @@ export default function App() {
     market_value: 0,
     total_cost: 0,
     unrealized_pl: 0,
+    unpriced_count: 0,
   });
   const [optionTrades, setOptionTrades] = useState<OptionTrade[]>([]);
   const [ibkrConnected, setIbkrConnected] = useState(true);
@@ -126,25 +141,6 @@ export default function App() {
     toast("Holding deleted!");
   };
 
-  type OptionTradeFields = Pick<
-    OptionTrade,
-    | "origin"
-    | "open_date"
-    | "ticker"
-    | "strategy"
-    | "option_type"
-    | "direction"
-    | "expiration_date"
-    | "buying_power"
-    | "buy_price"
-    | "fees"
-    | "rolls_credit"
-    | "last_trade_date"
-    | "strike"
-    | "entry_price"
-    | "contracts"
-  >;
-
   const handleAddTradeSubmit = async (fields: OptionTradeFields) => {
     const created = await createOptionTrade(fields);
     setOptionTrades((prev) => [...prev, { ...created, clientKey: String(created.id) }]);
@@ -179,7 +175,7 @@ export default function App() {
       <div className="dashboard">
         {tab === "dashboard" ? (
           <div className="dashboard-body dashboard-body-with-dock">
-            <DashboardView totals={totals} holdings={holdings} />
+            <DashboardView totals={totals} holdings={holdings} optionTrades={optionTrades} />
           </div>
         ) : tab === "holdings" ? (
           <div className="dashboard-body dashboard-body-with-dock">

@@ -1,5 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-import { fmtPL, fmtUSD } from "../format";
+import { fmtPL, fmtUSD, plClass } from "../format";
 import type { Holding } from "../types";
 
 interface DashboardHoldingsTableProps {
@@ -31,7 +31,6 @@ export function DashboardHoldingsTable({ holdings }: DashboardHoldingsTableProps
         </TableHeader>
         <TableBody>
           {holdings.map((h) => {
-            const plClass = h.unrealized_pl >= 0 ? "positive" : "negative";
             return (
               <TableRow
                 key={h.clientKey}
@@ -46,7 +45,7 @@ export function DashboardHoldingsTable({ holdings }: DashboardHoldingsTableProps
                 <TableCell className="cell-computed px-1 py-2">{h.shares_owned}</TableCell>
                 <TableCell className="cell-computed px-1 py-2">{fmtUSD(h.current_price)}</TableCell>
                 <TableCell className="cell-computed px-1 py-2">{fmtUSD(h.market_value)}</TableCell>
-                <TableCell className={`cell-computed px-1 py-2 ${plClass}`}>
+                <TableCell className={`cell-computed px-1 py-2 ${plClass(h.unrealized_pl)}`}>
                   {fmtPL(h.unrealized_pl)}
                 </TableCell>
               </TableRow>

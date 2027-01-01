@@ -5,15 +5,31 @@ import { OptionTradeRow } from "./OptionTradeRow";
 import { makeOptionTrade } from "../test/fixtures";
 
 describe("OptionTradeRow", () => {
-  it("renders trade fields and computed fields as read-only text", () => {
+  it("shows the summary columns and reveals the rest on request", async () => {
+    const user = userEvent.setup();
     render(<OptionTradeRow trade={makeOptionTrade()} onEdit={vi.fn()} />);
 
+    expect(screen.getByText("NVDA 195 P")).toBeInTheDocument();
     expect(screen.getByText("Sunil")).toBeInTheDocument();
-    expect(screen.getByText("NVDA")).toBeInTheDocument();
-    expect(screen.getByText("CSP")).toBeInTheDocument();
+    expect(screen.getByText("-1")).toBeInTheDocument(); // sold
+    expect(screen.queryByText("$2,832.00")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { expanded: false }));
+
     expect(screen.getByText("$2,832.00")).toBeInTheDocument();
-    expect(screen.getAllByText("$625.00")).toHaveLength(2); // buy_price and entry_value
-    expect(screen.getByText("17")).toBeInTheDocument();
+    expect(screen.getByText("CSP")).toBeInTheDocument();
+  });
+
+  it("shows n/a rather than a profit when there is no price", () => {
+    const trade = makeOptionTrade({
+      current_price: null,
+      pl_open: null,
+      pct_pl: null,
+      total_pl: null,
+    });
+    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} />);
+
+    expect(screen.getAllByText("n/a")).toHaveLength(3);
   });
 
   it("calls onEdit with the row's clientKey when the edit button is clicked", async () => {

@@ -1,4 +1,10 @@
-import type { Holding, HoldingsResponse, OptionTrade, OptionTradesResponse } from "./types";
+import type {
+  Holding,
+  HoldingsResponse,
+  OptionTrade,
+  OptionTradeFields,
+  OptionTradesResponse,
+} from "./types";
 
 export class ValidationError extends Error {
   fieldErrors: Record<string, string>;
@@ -25,25 +31,6 @@ async function parseValidationError(res: Response): Promise<never> {
 type HoldingFields = Pick<
   Holding,
   "company_name" | "ticker" | "shares_owned" | "avg_price" | "fees"
->;
-
-type OptionTradeFields = Pick<
-  OptionTrade,
-  | "origin"
-  | "open_date"
-  | "ticker"
-  | "strategy"
-  | "option_type"
-  | "direction"
-  | "expiration_date"
-  | "buying_power"
-  | "buy_price"
-  | "fees"
-  | "rolls_credit"
-  | "last_trade_date"
-  | "strike"
-  | "entry_price"
-  | "contracts"
 >;
 
 export async function getHoldings(): Promise<HoldingsResponse> {
