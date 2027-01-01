@@ -12,6 +12,7 @@ import {
   updateHolding,
   updateOptionTrade,
 } from "./api";
+import { AssignDialog } from "./components/AssignDialog";
 import { CloseTradeDialog } from "./components/CloseTradeDialog";
 import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
@@ -83,12 +84,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [tradesView, setTradesView] = useState<TradesView>({ filter: "open", selected: null });
   const [closingKey, setClosingKey] = useState<string | null>(null);
-  const anyModalOpen = modal !== null || rollingKey !== null || closingKey !== null;
+  const [assigningKey, setAssigningKey] = useState<string | null>(null);
+  const anyModalOpen =
+    modal !== null || rollingKey !== null || closingKey !== null || assigningKey !== null;
   const modalOpenRef = useRef(anyModalOpen);
 
   modalOpenRef.current = anyModalOpen;
   const rollingTrade = optionTrades.find((t) => t.clientKey === rollingKey);
   const closingTrade = optionTrades.find((t) => t.clientKey === closingKey);
+  const assigningTrade = optionTrades.find((t) => t.clientKey === assigningKey);
 
   const applyResponse = useCallback((response: HoldingsResponse) => {
     setHoldings(withClientKeys(response));
@@ -234,8 +238,12 @@ export default function App() {
     toast("Position closed.");
   };
 
-  // Expired and assigned take one click, so each offers an undo.
-  const handleFinish = async (clientKey: string, status: "expired" | "assigned") => {
+  // Expired and assigned offer an undo, as neither asks "are you sure".
+  const handleFinish = async (
+    clientKey: string,
+    status: "expired" | "assigned",
+    extra: Partial<OptionTradeFields> = {},
+  ) => {
     const trade = optionTrades.find((t) => t.clientKey === clientKey);
     if (!trade || trade.id === null) return;
     const { id } = trade;
@@ -243,7 +251,9 @@ export default function App() {
     const fields = tradeFields(trade);
     const closeDate = trade.expiration_date < today ? trade.expiration_date : today;
     try {
-      replaceTrade(await updateOptionTrade(id, { ...fields, status, close_date: closeDate }));
+      replaceTrade(
+        await updateOptionTrade(id, { ...fields, status, close_date: closeDate, ...extra }),
+      );
     } catch {
       toast(`Could not mark ${contractName(trade)} ${status}.`);
       return;
@@ -331,7 +341,12 @@ export default function App() {
             onRoll={setRollingKey}
             onClose={setClosingKey}
             onExpire={(clientKey) => handleFinish(clientKey, "expired")}
-            onAssign={(clientKey) => handleFinish(clientKey, "assigned")}
+            onAssign={(clientKey) => {
+              // A sold put delivers shares, so ask what they were sold for.
+              const trade = optionTrades.find((t) => t.clientKey === clientKey);
+              if (trade?.option_type === "put") setAssigningKey(clientKey);
+              else handleFinish(clientKey, "assigned");
+            }}
             onUndoRoll={handleUndoRoll}
             onImported={() => getOptionTrades().then(applyOptionTradesResponse)}
           />
@@ -362,6 +377,16 @@ export default function App() {
         onClose={() => setRollingKey(null)}
         onSubmit={handleRollSubmit}
       />
+      {assigningTrade && (
+        <AssignDialog
+          trade={assigningTrade}
+          onClose={() => setAssigningKey(null)}
+          onSubmit={async (extra) => {
+            await handleFinish(assigningTrade.clientKey, "assigned", extra);
+            setAssigningKey(null);
+          }}
+        />
+      )}
       {closingTrade && (
         <CloseTradeDialog
           trade={closingTrade}

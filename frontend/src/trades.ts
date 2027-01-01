@@ -41,5 +41,6 @@ export function tradeFields(t: OptionTrade): OptionTradeFields {
     status: t.status,
     close_date: t.close_date,
     close_price: t.close_price,
+    share_sale_price: t.share_sale_price,
   };
 }

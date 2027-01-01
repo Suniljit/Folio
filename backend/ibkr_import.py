@@ -66,6 +66,7 @@ class ImportedTrade:
     close_date: str
     close_price: float | None
     execution_ids: set[str]
+    share_sale_price: float | None = None
     rolls: list[Roll] = field(default_factory=list)
 
 
@@ -180,6 +181,11 @@ def _share_sale(leg: Leg, sales: list[Execution], used: set[str]) -> list[Execut
     return []
 
 
+def _sale_price(sales: list[Execution]) -> float:
+    """The average price per share across a day's sales."""
+    return sum(s.price * s.quantity for s in sales) / sum(s.quantity for s in sales)
+
+
 def build_trades(executions: list[Execution]) -> tuple[list[ImportedTrade], list[str]]:
     options, warnings, skipped = [], [], set()
     for e in executions:
@@ -237,9 +243,7 @@ def build_trades(executions: list[Execution]) -> tuple[list[ImportedTrade], list
             new = legs[index]
             sale_price = None
             if shares:
-                sale_price = sum(s.price * s.quantity for s in shares) / sum(
-                    s.quantity for s in shares
-                )
+                sale_price = _sale_price(shares)
             rolls.append(
                 Roll(
                     roll_date=new.open_date,
@@ -260,6 +264,15 @@ def build_trades(executions: list[Execution]) -> tuple[list[ImportedTrade], list
             )
             ids |= new.ids | {s.id for s in shares}
             last = new
+        # Assigned with no new put sold: the share sale ends the trade.
+        sold_for, share_fees = None, 0.0
+        if last.status == "assigned" and last.short and last.put_call == "put":
+            sold = _share_sale(last, sales, used_sales)
+            if sold:
+                sold_for = _sale_price(sold)
+                share_fees = sum(s.commission for s in sold)
+                used_sales |= {s.id for s in sold}
+                ids |= {s.id for s in sold}
         trades.append(
             ImportedTrade(
                 ticker=first.ticker,
@@ -271,12 +284,13 @@ def build_trades(executions: list[Execution]) -> tuple[list[ImportedTrade], list
                 entry_price=round(last.open_price, 4),
                 buy_price=round(first.open_price * 100 * first.contracts, 2),
                 contracts=first.contracts,
-                fees=round(fees + last.close_fees, 4),
+                fees=round(fees + last.close_fees + share_fees, 4),
                 status=last.status,
                 close_date=last.close_date,
                 close_price=round(last.close_price, 4) if last.status == "closed" else None,
                 execution_ids=ids,
                 rolls=rolls,
+                share_sale_price=sold_for,
             )
         )
     return trades, warnings

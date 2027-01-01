@@ -87,6 +87,16 @@ Delta and theta come from IBKR, so they are blank when TWS is not running. Outsi
 
 ---
 
+## Realised results
+
+The top of the Income tab adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
+
+- **Profit/loss:** the same figure as each trade's total P/L, counted in the month the trade finished.
+- **Won:** how many of those trades made money.
+- **Return per month:** profit divided by the buying power and the number of 30-day months it was tied up. A trade open for less than a day counts as one day.
+
+When you click **Assigned** on a sold put, Folio asks what you sold the shares for. The gain or loss against the strike is part of that trade's total P/L. If you have not sold them yet, leave it blank and add it later by editing the trade (**Shares sold at**). Leave it blank too if an older trade already has the share loss in Other Roll Credit, or it counts twice. An IBKR import fills it in when it finds the share sale.
+
 ## Premium income by month and ticker
 
 The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.

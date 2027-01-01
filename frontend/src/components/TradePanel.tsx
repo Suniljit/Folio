@@ -122,6 +122,9 @@ export function TradePanel({
           ["Breakeven", fmtUSD(trade.breakeven)],
           ["Buying power", fmtUSD(trade.buying_power)],
           ["Return on buying power", fmtPct(trade.roi)],
+          ...(isOpen
+            ? []
+            : [["Return per month", fmtPct(trade.return_per_month)] as [string, string]]),
         ]}
       />
       <Rows
@@ -132,6 +135,14 @@ export function TradePanel({
             fmtUSD(trade.buy_price),
           ],
           ["Roll credit", fmtUSD(trade.total_rolls_credit)],
+          ...(trade.status === "assigned" && isShort && trade.option_type === "put"
+            ? [
+                [
+                  "Shares sold at",
+                  trade.share_sale_price === null ? "not entered" : fmtUSD(trade.share_sale_price),
+                ] as [string, string],
+              ]
+            : []),
           ["Fees", fmtUSD(trade.total_fees)],
         ]}
       />

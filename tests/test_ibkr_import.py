@@ -105,3 +105,17 @@ def test_date_ranges_are_split_into_years():
     assert len(chunks) == 3
     assert all((b - a).days < 365 for a, b in chunks)
     assert chunks[0][0] == date(2024, 1, 1) and chunks[-1][1] == date(2026, 6, 30)
+
+
+def test_assigned_put_keeps_the_share_sale_when_no_new_put_is_sold():
+    trades, _ = build(
+        option("SELL", "O", "20260105", 100, "20260220", 2.5),
+        option("BUY", "C", "20260220", 100, "20260220", 0, notes="A"),
+        stock("BUY", "20260220", 100, notes="A"),
+        stock("SELL", "20260223", 92),
+    )
+
+    [t] = trades
+    assert (t.status, t.share_sale_price, t.rolls) == ("assigned", 92, [])
+    # The put's sale and the share sale each cost 1.
+    assert t.fees == 3

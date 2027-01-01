@@ -1,8 +1,8 @@
 import { Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { applyTheme, savedTheme } from "../theme";
 import { Button } from "./ui/button";
-import { nyseOpen, useClockTick, zoneDate, zoneTime } from "../hooks/useClock";
+import { nyseOpen } from "../nyse";
 
 export type Tab = "dashboard" | "holdings" | "trades" | "income" | "settings";
 
@@ -14,14 +14,13 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "settings", label: "Settings" },
 ];
 
-// "11:19:07 PM" is more precision than a header needs.
-function shortTime(now: Date, tz: string): string {
-  return zoneTime(now, tz).replace(/:\d\d(?=\s)/, "");
-}
+function MarketStatus() {
+  const [isOpen, setOpen] = useState(() => nyseOpen(new Date()));
 
-function Clocks() {
-  const now = useClockTick();
-  const isOpen = nyseOpen(now);
+  useEffect(() => {
+    const interval = window.setInterval(() => setOpen(nyseOpen(new Date())), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   return (
     <div className="top-bar-meta">
@@ -29,10 +28,6 @@ function Clocks() {
         <span className="market-status-dot" />
         {isOpen ? "Market Open" : "Market Closed"}
       </span>
-      <span>
-        New York {zoneDate(now, "America/New_York")}, {shortTime(now, "America/New_York")}
-      </span>
-      <span>Singapore {shortTime(now, "Asia/Singapore")}</span>
     </div>
   );
 }
@@ -82,7 +77,7 @@ export function TopBar({ active, onChange, onNewTrade }: TopBarProps) {
           </button>
         ))}
       </nav>
-      <Clocks />
+      <MarketStatus />
       <ThemeToggle />
       <Button type="button" variant="brand" onClick={onNewTrade}>
         + New trade

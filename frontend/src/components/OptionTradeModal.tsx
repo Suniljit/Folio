@@ -25,6 +25,7 @@ const emptyForm = {
   status: "open",
   close_date: "",
   close_price: "",
+  share_sale_price: "",
 };
 
 const ORIGINS = ["Sunil", "Adam", "Bang"];
@@ -49,12 +50,17 @@ const MORE_FIELDS = [
   "status",
   "close_date",
   "close_price",
+  "share_sale_price",
 ];
 
 // A short option ties up the shares it may have to buy or deliver; a long one, its cost.
 function usualBuyingPower(form: typeof emptyForm): number {
   const price = form.direction === "long" ? form.entry_price : form.strike;
   return Math.round(Number(price) * Number(form.contracts) * 10000) / 100;
+}
+
+function soldPutAssigned(form: typeof emptyForm): boolean {
+  return form.status === "assigned" && form.direction === "short" && form.option_type === "put";
 }
 
 // What the trade being typed would mean, before it is saved.
@@ -107,6 +113,7 @@ function toForm(values: OptionTradeFields): typeof emptyForm {
     status: values.status,
     close_date: values.close_date,
     close_price: values.close_price === null ? "" : String(values.close_price),
+    share_sale_price: values.share_sale_price === null ? "" : String(values.share_sale_price),
   };
 }
 
@@ -177,6 +184,8 @@ function validate(form: typeof emptyForm): Record<string, string> {
     const closePriceError = nonNegativeNumberError(form.close_price, "Close price");
     if (closePriceError) errors.close_price = closePriceError;
   }
+  const saleError = nonNegativeNumberError(form.share_sale_price, "Share sale price");
+  if (saleError) errors.share_sale_price = saleError;
   if (form.status !== "open" && form.close_date && form.close_date < form.open_date) {
     errors.close_date = "Close date must not be before open date.";
   }
@@ -272,6 +281,10 @@ export function OptionTradeModal({
         status: form.status as TradeStatus,
         close_date: form.status === "open" ? "" : form.close_date,
         close_price: form.status === "closed" ? Number(form.close_price) : null,
+        share_sale_price:
+          soldPutAssigned(form) && form.share_sale_price.trim() !== ""
+            ? Number(form.share_sale_price)
+            : null,
       });
       setForm(emptyForm);
       setFieldErrors({});
@@ -560,6 +573,8 @@ export function OptionTradeModal({
                       {textField("close_date", "Close Date", { type: "date" })}
                       {form.status === "closed" &&
                         numberField("close_price", "Close Price (per share)")}
+                      {soldPutAssigned(form) &&
+                        numberField("share_sale_price", "Shares sold at (per share)")}
                     </div>
                   )}
                 </div>

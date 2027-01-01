@@ -129,6 +129,14 @@ class OptionTradeIn(BaseModel):
     status: str = "open"
     close_date: str = ""
     close_price: float | None = None
+    share_sale_price: float | None = None
+
+    @field_validator("share_sale_price")
+    @classmethod
+    def validate_share_sale_price(cls, v: float | None) -> float | None:
+        if v is not None and v < 0:
+            raise ValueError("Share sale price cannot be negative")
+        return v
 
     @field_validator("status")
     @classmethod
@@ -250,6 +258,9 @@ class OptionTradeIn(BaseModel):
     def validate_closing_fields(self) -> "OptionTradeIn":
         if self.status == "open":
             self.close_date = ""
+        # Only a sold put leaves you with shares to sell.
+        if (self.status, self.direction, self.option_type) != ("assigned", "short", "put"):
+            self.share_sale_price = None
         if self.status != "closed":
             self.close_price = None
         elif self.close_price is None:
@@ -363,6 +374,7 @@ class OptionTradeOut(BaseModel):
     status: str
     close_date: str
     close_price: float | None
+    share_sale_price: float | None
     entry_value: float
     remaining_dte: int
     current_price: float | None
@@ -370,6 +382,7 @@ class OptionTradeOut(BaseModel):
     pct_pl: float | None
     total_pl: float | None
     roi: float | None
+    return_per_month: float | None
     underlying_price: float | None
     delta: float | None
     theta: float | None
@@ -516,6 +529,25 @@ class ExposureResponse(BaseModel):
     total_put_obligation: float
     total_buying_power: float
     unpriced_tickers: list[str]
+
+
+class ResultGroup(BaseModel):
+    """Finished trades added together. return_per_month is per dollar of buying power."""
+
+    label: str
+    trades: int
+    wins: int
+    # Assigned puts with no share sale price, so only their premium is counted.
+    unsold: int
+    pl: float
+    return_per_month: float | None
+
+
+class ResultsResponse(BaseModel):
+    total: ResultGroup
+    by_month: list[ResultGroup]
+    by_ticker: list[ResultGroup]
+    by_origin: list[ResultGroup]
 
 
 class PremiumMonth(BaseModel):

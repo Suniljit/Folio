@@ -2,9 +2,16 @@ from fastapi import APIRouter
 
 from backend.api.holdings import read_holdings
 from backend.db import get_option_rolls, get_option_trades
-from backend.models import OptionRoll
-from backend.rolls import cash_movements
-from backend.schemas import ExposureResponse, PremiumMonth, PremiumResponse, TickerExposure
+from backend.models import OptionRoll, OptionTrade
+from backend.rolls import capital_months, cash_movements, end_date, finished_pl
+from backend.schemas import (
+    ExposureResponse,
+    PremiumMonth,
+    PremiumResponse,
+    ResultGroup,
+    ResultsResponse,
+    TickerExposure,
+)
 
 router = APIRouter(prefix="/api/insights", tags=["insights"])
 
@@ -107,4 +114,48 @@ def read_premium() -> PremiumResponse:
         undated_total=round(sum(undated.values()), 2),
         totals_by_ticker=totals,
         total=round(sum(totals.values()), 2),
+    )
+
+
+def _result_group(label: str, rows: list[tuple[OptionTrade, float]]) -> ResultGroup:
+    # Weighted by capital and time, so a large or long trade counts for more.
+    timed = [(pl, months) for t, pl in rows if (months := capital_months(t)) is not None]
+    capital = sum(months for _, months in timed)
+    return ResultGroup(
+        label=label,
+        trades=len(rows),
+        wins=sum(pl > 0 for _, pl in rows),
+        unsold=sum(
+            (t.status, t.direction, t.option_type) == ("assigned", "short", "put")
+            and t.share_sale_price is None
+            for t, _ in rows
+        ),
+        pl=round(sum(pl for _, pl in rows), 2),
+        return_per_month=sum(pl for pl, _ in timed) / capital if capital else None,
+    )
+
+
+@router.get("/results", response_model=ResultsResponse)
+def read_results() -> ResultsResponse:
+    """Profit and loss of finished trades, in the month each one finished."""
+    rolls_by_trade: dict[int, list[OptionRoll]] = {}
+    for roll in get_option_rolls():
+        rolls_by_trade.setdefault(roll.trade_id, []).append(roll)
+    rows = [
+        (t, finished_pl(t, rolls_by_trade.get(t.id or 0, [])))
+        for t in get_option_trades()
+        if t.status != "open"
+    ]
+
+    def grouped(key) -> list[ResultGroup]:
+        groups: dict[str, list[tuple[OptionTrade, float]]] = {}
+        for row in rows:
+            groups.setdefault(key(row[0]), []).append(row)
+        return [_result_group(label, group) for label, group in groups.items()]
+
+    return ResultsResponse(
+        total=_result_group("Total", rows),
+        by_month=sorted(grouped(lambda t: end_date(t)[:7]), key=lambda g: g.label, reverse=True),
+        by_ticker=sorted(grouped(lambda t: t.ticker.upper()), key=lambda g: (-g.pl, g.label)),
+        by_origin=sorted(grouped(lambda t: t.origin), key=lambda g: (-g.pl, g.label)),
     )

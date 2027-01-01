@@ -71,6 +71,8 @@ export interface OptionTrade {
   status: TradeStatus;
   close_date: string;
   close_price: number | null;
+  // Assigned sold puts only, per share.
+  share_sale_price: number | null;
   entry_value: number;
   remaining_dte: number;
   current_price: number | null;
@@ -78,6 +80,8 @@ export interface OptionTrade {
   pct_pl: number | null;
   total_pl: number | null;
   roi: number | null;
+  // Finished trades only.
+  return_per_month: number | null;
   underlying_price: number | null;
   delta: number | null;
   theta: number | null;
@@ -111,6 +115,7 @@ export type OptionTradeFields = Pick<
   | "status"
   | "close_date"
   | "close_price"
+  | "share_sale_price"
 >;
 
 export interface OptionTradesResponse {
@@ -194,4 +199,20 @@ export interface PremiumResponse {
   undated_total: number;
   totals_by_ticker: Record<string, number>;
   total: number;
+}
+
+export interface ResultGroup {
+  label: string; // "Total", YYYY-MM, ticker or origin
+  trades: number;
+  wins: number;
+  unsold: number; // assigned puts with no share sale price
+  pl: number;
+  return_per_month: number | null;
+}
+
+export interface ResultsResponse {
+  total: ResultGroup;
+  by_month: ResultGroup[];
+  by_ticker: ResultGroup[];
+  by_origin: ResultGroup[];
 }

@@ -18,7 +18,7 @@ from backend.flags import extrinsic_value, market_today, needs_action
 from backend.ibkr_client import OptionQuote, ensure_connected, fetch_option_quote
 from backend.models import OptionRoll, OptionTrade
 from backend.prices import fetch_prices
-from backend.rolls import roll_net
+from backend.rolls import capital_months, roll_net, share_gain
 from backend.schemas import (
     OptionRollIn,
     OptionRollOut,
@@ -91,8 +91,11 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         value = current_price * 100 * t.contracts
         position = -value if t.direction == "short" else value
         first_premium = t.buy_price if t.direction == "short" else -t.buy_price
-        total_pl = first_premium + total_rolls_credit + position - total_fees
+        total_pl = first_premium + total_rolls_credit + position - total_fees + share_gain(t)
         roi = total_pl / t.buying_power if t.buying_power != 0 else 0.0
+
+    months = capital_months(t) if t.status != "open" else None
+    return_per_month = None if months is None or total_pl is None else total_pl / months
 
     premium = t.buy_price + (total_rolls_credit if t.direction == "short" else 0)
     pct_of_premium = total_pl / premium if total_pl is not None and premium > 0 else None
@@ -140,6 +143,7 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         status=t.status,
         close_date=t.close_date,
         close_price=t.close_price,
+        share_sale_price=t.share_sale_price,
         entry_value=entry_value,
         remaining_dte=remaining_dte,
         current_price=current_price,
@@ -147,6 +151,7 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         pct_pl=pct_pl,
         total_pl=total_pl,
         roi=roi,
+        return_per_month=return_per_month,
         underlying_price=quote.underlying_price,
         delta=quote.delta,
         theta=quote.theta,
@@ -190,6 +195,7 @@ def _to_model(payload: OptionTradeIn) -> OptionTrade:
         status=payload.status,
         close_date=payload.close_date,
         close_price=payload.close_price,
+        share_sale_price=payload.share_sale_price,
     )
 
 

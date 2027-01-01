@@ -97,6 +97,7 @@ def update_option_trade(trade_id: int, row: OptionTrade) -> OptionTrade | None:
         existing.status = row.status
         existing.close_date = row.close_date
         existing.close_price = row.close_price
+        existing.share_sale_price = row.share_sale_price
         session.add(existing)
         session.commit()
         session.refresh(existing)

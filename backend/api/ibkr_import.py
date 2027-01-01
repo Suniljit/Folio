@@ -168,6 +168,10 @@ def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> Op
         status=c.status,
         close_date=c.close_date,
         close_price=c.close_price,
+        # Keep a price typed in by hand when IBKR has no sale to offer.
+        share_sale_price=c.share_sale_price
+        if c.share_sale_price is not None or existing is None or c.status != "assigned"
+        else existing.share_sale_price,
     )
 
 

@@ -165,6 +165,7 @@ describe("OptionTradeModal", () => {
         status: "open",
         close_date: "",
         close_price: null,
+        share_sale_price: null,
       });
     });
 
@@ -214,6 +215,7 @@ describe("OptionTradeModal", () => {
       status: "open" as const,
       close_date: "",
       close_price: null,
+      share_sale_price: null,
     };
 
     it("pre-fills the form with initial values", () => {
