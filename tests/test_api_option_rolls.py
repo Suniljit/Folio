@@ -1,23 +1,21 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from backend.db import get_option_rolls, get_option_trade
+from backend.flags import market_today
 from backend.ibkr_client import OptionQuote
 from backend.rolls import cash_movements
 from tests.test_api_options_trades import valid_trade
 
-LATER = (date.today() + timedelta(days=60)).isoformat()
+LATER = (market_today() + timedelta(days=60)).isoformat()
 
 
 @pytest.fixture(autouse=True)
 def option_mark():
     quote = AsyncMock(return_value=OptionQuote(price=35.06))
-    with (
-        patch("backend.api.options_trades.fetch_option_quote", new=quote),
-        patch("backend.api.options_trades.fetch_prices", side_effect=lambda t: {t[0]: None}),
-    ):
+    with patch("backend.api.options_trades.fetch_option_quote", new=quote):
         yield
 
 
@@ -37,7 +35,7 @@ def create(client, **overrides) -> dict:
 
 def roll(**overrides) -> dict:
     return {
-        "roll_date": date.today().isoformat(),
+        "roll_date": market_today().isoformat(),
         "new_strike": 205,
         "new_expiration": LATER,
         "new_premium": 57.5,
@@ -173,7 +171,7 @@ def test_cash_movements_are_dated_and_separate_premium_from_shares(client):
     assert row is not None
     movements = cash_movements(row, get_option_rolls(trade["id"]))
 
-    today = date.today().isoformat()
+    today = market_today().isoformat()
     assert [(m.date, m.kind, m.amount, m.fees) for m in movements] == [
         (today, "open", 720.0, 0.69),
         (today, "shares", -8272.0, 0.0),

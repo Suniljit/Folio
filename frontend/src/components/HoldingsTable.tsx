@@ -9,7 +9,7 @@ interface HoldingsTableProps {
   onAddOpen: () => void;
 }
 
-const columnWidths = ["18%", "9%", "9%", "10%", "9%", "11%", "11%", "11%", "12%", "40px"];
+const columnWidths = ["18%", "7%", "7%", "10%", "7%", "10%", "11%", "11%", "12%", "68px"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";

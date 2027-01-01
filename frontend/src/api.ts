@@ -1,4 +1,6 @@
 import type {
+  ExposureResponse,
+  PremiumResponse,
   Holding,
   HoldingsResponse,
   OptionTrade,
@@ -104,6 +106,12 @@ export async function deleteOptionTrade(id: number): Promise<void> {
   if (!res.ok) throw new Error(`DELETE /api/options-trades/${id} failed: ${res.status}`);
 }
 
+export async function getExposure(): Promise<ExposureResponse> {
+  const res = await fetch("/api/insights/exposure");
+  if (!res.ok) throw new Error(`GET /api/insights/exposure failed: ${res.status}`);
+  return res.json();
+}
+
 export async function createOptionRoll(
   tradeId: number,
   fields: OptionRollFields,
@@ -123,5 +131,11 @@ export async function undoOptionRoll(
 ): Promise<Omit<OptionTrade, "clientKey">> {
   const res = await fetch(`/api/options-trades/${tradeId}/rolls/${rollId}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`Undo roll failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getPremium(): Promise<PremiumResponse> {
+  const res = await fetch("/api/insights/premium");
+  if (!res.ok) throw new Error(`GET /api/insights/premium failed: ${res.status}`);
   return res.json();
 }

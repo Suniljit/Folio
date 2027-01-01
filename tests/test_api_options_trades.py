@@ -1,8 +1,9 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from backend.flags import market_today
 from backend.ibkr_client import OptionQuote
 
 
@@ -10,18 +11,9 @@ def _quote(price, **greeks) -> AsyncMock:
     return AsyncMock(return_value=OptionQuote(price=price, **greeks))
 
 
-@pytest.fixture(autouse=True)
-def stock_price():
-    """No network: the stock price fallback finds nothing unless a test says otherwise."""
-    with patch(
-        "backend.api.options_trades.fetch_prices", side_effect=lambda t: {t[0]: None}
-    ) as mock:
-        yield mock
-
-
 def valid_trade(**overrides) -> dict:
-    expiration = date.today() + timedelta(days=30)
-    open_date = date.today().isoformat()
+    expiration = market_today() + timedelta(days=30)
+    open_date = market_today().isoformat()
     trade = {
         "origin": "Sunil",
         "open_date": open_date,
@@ -185,7 +177,7 @@ def test_reopening_a_trade_clears_closing_fields(client):
     with patch("backend.api.options_trades.fetch_option_quote", new=_quote(8.0)):
         row = client.post(
             "/api/options-trades",
-            json=valid_trade(close_price=1.0, close_date=date.today().isoformat()),
+            json=valid_trade(close_price=1.0, close_date=market_today().isoformat()),
         ).json()
 
     assert row["status"] == "open"
@@ -240,8 +232,8 @@ def test_blank_expiration_date_is_rejected(client):
 
 
 def test_expiration_before_open_date_is_rejected(client):
-    open_date = date.today().isoformat()
-    expiration_before_open = (date.today() - timedelta(days=1)).isoformat()
+    open_date = market_today().isoformat()
+    expiration_before_open = (market_today() - timedelta(days=1)).isoformat()
     response = client.post(
         "/api/options-trades",
         json=valid_trade(open_date=open_date, expiration_date=expiration_before_open),
@@ -323,7 +315,7 @@ def test_open_short_put_below_strike_with_no_time_value_is_flagged(client):
 
 
 def test_decayed_put_near_expiry_hits_target_without_exercise_risk(client):
-    soon = (date.today() + timedelta(days=3)).isoformat()
+    soon = (market_today() + timedelta(days=3)).isoformat()
     with patch(
         "backend.api.options_trades.fetch_option_quote",
         new=_quote(0.05, underlying_price=120.0),

@@ -14,7 +14,7 @@ from backend.db import (
     undo_option_roll,
     update_option_trade,
 )
-from backend.flags import extrinsic_value, needs_action
+from backend.flags import extrinsic_value, market_today, needs_action
 from backend.ibkr_client import OptionQuote, ensure_connected, fetch_option_quote
 from backend.models import OptionRoll, OptionTrade
 from backend.prices import fetch_prices
@@ -56,7 +56,7 @@ async def _cached_option_quote(
 
 async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
     assert t.id is not None
-    today = date.today()
+    today = market_today()
     entry_value = t.contracts * t.entry_price * 100
     try:
         remaining_dte = (date.fromisoformat(t.expiration_date) - today).days

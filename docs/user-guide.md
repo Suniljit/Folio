@@ -89,6 +89,28 @@ Delta and theta come from IBKR, so they are blank when TWS is not running. Outsi
 
 ---
 
+## Premium income by month and ticker
+
+The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
+
+- Gains or losses on assigned shares are not included.
+- A long option counts as money paid, so it lowers the figure.
+- A roll credit typed into a trade has no date, so it appears in the **Undated** row. For a trade with one, the monthly rows can miss the premium of its latest roll while still showing the cost to close it.
+
+## Capital and exposure by ticker
+
+The Income tab lists each ticker you hold or have an open option trade on:
+
+- **Shares value:** what your shares are worth now.
+- **Puts if assigned:** strike x 100 x contracts for your open short puts.
+- **Buying power:** the buying power entered on your open trades.
+- **Exposure:** shares value plus puts if assigned. Calls and long options are not included.
+- **Share:** that ticker's part of your total exposure.
+
+A ticker with no share price shows `n/a` and is left out of the total exposure.
+
+---
+
 ## Price refresh
 
 Prices update automatically every **30 seconds**. A small toast notification appears bottom-right of the dashboard on each save, and also whenever an auto-refresh discards unsaved edits (see below).

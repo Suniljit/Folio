@@ -1,8 +1,16 @@
 """Which open option positions need a look."""
 
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
 NEAR_EXPIRY_DAYS = 7
 PROFIT_TARGET = 0.5  # share of the latest leg's premium
 LOW_EXTRINSIC = 0.10  # dollars per share
+
+
+def market_today() -> date:
+    """Today in New York, so a US option is not past expiry while its market is still open."""
+    return datetime.now(ZoneInfo("America/New_York")).date()
 
 
 def intrinsic_value(option_type: str, strike: float, underlying: float) -> float:
