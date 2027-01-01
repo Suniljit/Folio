@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { TableCell, TableRow } from "./ui/table";
 import { Button } from "./ui/button";
 import { flagLabel } from "../flags";
@@ -10,6 +9,8 @@ export const OPTION_COLUMN_COUNT = 10;
 
 interface OptionTradeRowProps {
   trade: OptionTrade;
+  expanded: boolean;
+  onToggle: (clientKey: string) => void;
   onEdit: (clientKey: string) => void;
   onRoll: (clientKey: string) => void;
   onUndoRoll: (clientKey: string) => void;
@@ -21,8 +22,14 @@ function shortDate(iso: string): string {
   return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTradeRowProps) {
-  const [expanded, setExpanded] = useState(false);
+export function OptionTradeRow({
+  trade,
+  expanded,
+  onToggle,
+  onEdit,
+  onRoll,
+  onUndoRoll,
+}: OptionTradeRowProps) {
   const isOpen = trade.status === "open";
   const contract = `${trade.ticker} ${trade.strike} ${trade.option_type === "call" ? "C" : "P"}`;
   const quantity = trade.direction === "short" ? -trade.contracts : trade.contracts;
@@ -59,7 +66,7 @@ export function OptionTradeRow({ trade, onEdit, onRoll, onUndoRoll }: OptionTrad
             type="button"
             className="position-toggle"
             aria-expanded={expanded}
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => onToggle(trade.clientKey)}
           >
             <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
             <span className="font-semibold text-[var(--color-gold)]">{contract}</span>
