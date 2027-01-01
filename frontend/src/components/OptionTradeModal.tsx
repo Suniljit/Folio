@@ -470,7 +470,7 @@ export function OptionTradeModal({
             </DialogHeader>
 
             <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
-              <div className="flex gap-1.5" role="group" aria-label="Trade type">
+              <div className="type-buttons" role="group" aria-label="Trade type">
                 {TYPES.map((type) => {
                   const active =
                     form.direction === type.direction && form.option_type === type.option_type;
@@ -478,7 +478,7 @@ export function OptionTradeModal({
                     <button
                       key={type.label}
                       type="button"
-                      className={`trade-filter flex-1 whitespace-nowrap ${active ? "active" : ""}`}
+                      className={`trade-filter ${active ? "active" : ""}`}
                       aria-pressed={active}
                       onClick={() =>
                         setForm((f) => ({

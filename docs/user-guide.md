@@ -49,6 +49,12 @@ Calculated columns are read-only and cannot be edited.
 
 ---
 
+## Light and dark
+
+Folio starts dark. The sun or moon button in the top bar switches, and the choice is remembered.
+
+---
+
 ## Closing an option
 
 Click a position to open its panel.
