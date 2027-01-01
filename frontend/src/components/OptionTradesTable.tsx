@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { IbkrWarning } from "./IbkrWarning";
 import { ImportDialog } from "./ImportDialog";
 import { OptionsSummary } from "./OptionsSummary";
 import { OptionTradeRow } from "./OptionTradeRow";
@@ -117,10 +118,10 @@ export function OptionTradesTable({
         </div>
         <div className="trades-panel">
           {!ibkrConnected && (
-            <div className="load-error m-3 text-[var(--color-warning)]">
+            <IbkrWarning className="m-3">
               IBKR not connected, so open trades have no price. Open TWS and make sure the API is
               enabled.
-            </div>
+            </IbkrWarning>
           )}
           <Table>
             <TableHeader>

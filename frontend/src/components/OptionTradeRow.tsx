@@ -1,6 +1,6 @@
 import { TickerDates } from "./TickerDates";
 import { TableCell, TableRow } from "./ui/table";
-import { flagLabel } from "../flags";
+import { flagClass, flagLabel } from "../flags";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
 import { contractName, shortDate } from "../trades";
 import type { OptionTrade } from "../types";
@@ -50,7 +50,7 @@ export function OptionTradeRow({ trade, finished, selected, onSelect }: OptionTr
         {trade.flags.length > 0 && (
           <div className="trade-flags">
             {trade.flags.map((flag) => (
-              <span key={flag} className="status-badge status-badge-warning">
+              <span key={flag} className={flagClass(flag)}>
                 {flagLabel(flag, trade)}
               </span>
             ))}

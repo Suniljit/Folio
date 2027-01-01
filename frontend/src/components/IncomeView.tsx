@@ -5,11 +5,11 @@ import { ResultsSection } from "./ResultsSection";
 export function IncomeView() {
   return (
     <>
-      <ResultsSection />
       <div className="income-columns">
+        <ResultsSection />
         <PremiumSection />
-        <ExposureSection />
       </div>
+      <ExposureSection />
     </>
   );
 }

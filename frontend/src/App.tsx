@@ -339,6 +339,7 @@ export default function App() {
                 totals={totals}
                 holdings={holdings}
                 optionTrades={optionTrades}
+                ibkrConnected={ibkrConnected}
                 onOpenTrade={(clientKey) => {
                   setTradesView({ filter: "open", selected: clientKey });
                   setTab("trades");

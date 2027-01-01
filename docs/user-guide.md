@@ -82,8 +82,10 @@ Open option trades show time value left per share and delta. Click a position to
 |------|---------------|
 | **Exercise risk** | Sold option past its strike with $0.10 per share or less of time value |
 | **Below / above strike** | Sold put with the stock below the strike, or sold call with it above |
-| **Profit target** | The latest leg has made 50% or more of its premium |
+| **% earned** (green) | The latest leg has made 50% or more of its premium. On a rolled trade the tag says "leg", because the Of premium column counts every roll |
 | **Near expiry** | 7 days or fewer left |
+
+Exercise risk is red, the profit tag green and the rest amber. Today also warns you when IBKR is not connected, since profit and exercise risk cannot be checked then.
 
 Delta and theta come from IBKR, so they are blank when TWS is not running. Outside market hours the option price can be the previous close, which makes extrinsic value an estimate.
 
@@ -95,9 +97,9 @@ The next earnings and ex-dividend dates show under each open option and each sto
 
 The dates come from Yahoo Finance. An ex-dividend date usually appears only after the company has declared the dividend, so no date does not mean no dividend is coming. In the side panel, "none announced" means Yahoo has no upcoming date, and "n/a" means the lookup failed. Check the company's own announcement before acting on a date.
 
-## Realised results
+## Finished trades
 
-The top of the Income tab adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
+On the left at the top of the Income tab, this adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
 
 - **Profit/loss:** the same figure as each trade's total P/L, counted in the month the trade finished.
 - **Won:** how many of those trades made money.
@@ -105,9 +107,9 @@ The top of the Income tab adds up your finished trades (closed, expired or assig
 
 When you click **Assigned** on a sold put, Folio asks what you sold the shares for. The gain or loss against the strike is part of that trade's total P/L. If you have not sold them yet, leave it blank and add it later by editing the trade (**Shares sold at**). Leave it blank too if an older trade already has the share loss in Other Roll Credit, or it counts twice. An IBKR import fills it in when it finds the share sale.
 
-## Premium income by month and ticker
+## Cash collected
 
-The Income tab shows the net option premium by month and by ticker (pick a ticker to see its months): premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
+Beside it is the net option premium by month and by ticker, open trades included, so the two totals differ. It shows (pick a ticker to see its months): premium received, minus buybacks, closing costs and fees, counted in the month the money moved.
 
 - Gains or losses on assigned shares are not included.
 - A long option counts as money paid, so it lowers the figure.

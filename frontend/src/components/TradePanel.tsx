@@ -121,7 +121,7 @@ export function TradePanel({
         title="Risk"
         rows={[
           ["Stock price", fmtUSD(trade.underlying_price)],
-          ["Delta", trade.delta === null ? "n/a" : trade.delta.toFixed(2)],
+          ["Delta", trade.delta === null ? "n/a" : Math.abs(trade.delta).toFixed(2)],
           ["Theta per day (position)", fmtPL(positionTheta(trade))],
           ["Time value left (per share)", fmtUSD(trade.extrinsic_value)],
           ["Breakeven", fmtUSD(trade.breakeven)],
