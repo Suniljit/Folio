@@ -73,3 +73,31 @@ def test_requests_for_other_host_names_are_refused(client):
     response = client.get("/api/settings/ibkr", headers={"host": "evil.example"})
 
     assert response.status_code == 400
+
+
+def test_closing_rules_are_saved_without_losing_the_connection(client):
+    assert client.get("/api/settings/alerts").json()["profit_pct"] == 80
+    client.put("/api/settings/ibkr", json={"host": "127.0.0.1", "port": 4001, "client_id": 5})
+
+    rules = client.get("/api/settings/alerts").json() | {"early_days": 7}
+    assert client.put("/api/settings/alerts", json=rules).status_code == 200
+    client.put("/api/settings/ibkr", json={"host": "127.0.0.1", "port": 4002, "client_id": 5})
+
+    assert client.get("/api/settings/alerts").json()["early_days"] == 7
+    assert client.get("/api/settings/ibkr").json()["port"] == 4002
+
+
+def test_closing_rules_reject_nonsense(client):
+    rules = client.get("/api/settings/alerts").json() | {"profit_pct": 500}
+
+    assert client.put("/api/settings/alerts", json=rules).status_code == 422
+
+
+def test_connection_test_says_when_nothing_is_listening(client):
+    body = {"host": "127.0.0.1", "port": 1, "client_id": 5}
+
+    result = client.post("/api/settings/ibkr/test", json=body).json()
+
+    assert result["ok"] is False
+    assert "127.0.0.1:1" in result["message"]
+    assert client.get("/api/settings/ibkr").json()["port"] != 1

@@ -82,10 +82,18 @@ Open option trades show time value left per share and delta. Click a position to
 |------|---------------|
 | **Exercise risk** | Sold option past its strike with $0.10 per share or less of time value |
 | **Below / above strike** | Sold put with the stock below the strike, or sold call with it above |
-| **% earned** (green) | The latest leg has made 50% or more of its premium. On a rolled trade the tag says "leg", because the Of premium column counts every roll |
+| **% earned** (green) | The latest leg has made 50% of its premium within 14 days of being sold, or 80% at any time. On a rolled trade the tag says "leg", because the Of premium column counts every roll |
 | **Near expiry** | 7 days or fewer left |
+| **Days left** | 21 days or fewer left, before Near expiry takes over |
+| **Earnings before expiry** | The company reports on or before the expiry date |
 
 Exercise risk is red, the profit tag green and the rest amber. Today also warns you when IBKR is not connected, since profit and exercise risk cannot be checked then.
+
+You can change the percentages and days under **Needs action rules** on the Settings tab. Set the days-left reminder to 0 to turn it off.
+
+An open sold option also shows **Still to earn** under **Worth holding?**: its time value in dollars, and that amount as a return per month on the buying power. Money past the strike is not counted.
+
+**Test connection** on the Settings tab tries the host, port and client ID in the form before you save them.
 
 Delta and theta come from IBKR, so they are blank when TWS is not running. Outside market hours the option price can be the previous close, which makes extrinsic value an estimate.
 

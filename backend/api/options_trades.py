@@ -26,6 +26,7 @@ from backend.schemas import (
     OptionTradeOut,
     OptionTradesResponse,
 )
+from backend.settings import AlertSettings, load_alert_settings
 
 router = APIRouter(prefix="/api/options-trades", tags=["options-trades"])
 
@@ -54,7 +55,18 @@ async def _cached_option_quote(
     return quote
 
 
-async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
+def _leg_age_days(t: OptionTrade, rolls: list[OptionRoll], today: date) -> int | None:
+    """Days since the current leg was sold or bought."""
+    try:
+        opened = date.fromisoformat(rolls[-1].roll_date if rolls else t.open_date)
+    except ValueError:
+        return None
+    return (today - opened).days
+
+
+async def _to_out(
+    t: OptionTrade, rolls: list[OptionRoll], rules: AlertSettings | None = None
+) -> OptionTradeOut:
     assert t.id is not None
     today = market_today()
     entry_value = t.contracts * t.entry_price * 100
@@ -109,7 +121,7 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
     if quote.underlying_price is not None:
         strike_distance = (quote.underlying_price - t.strike) / t.strike
 
-    extrinsic = None
+    extrinsic = premium_left = premium_left_per_month = None
     flags: list[str] = []
     if t.status == "open":
         extrinsic = extrinsic_value(t.option_type, t.strike, quote.underlying_price, current_price)
@@ -121,7 +133,15 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
             pct_pl=pct_pl,
             underlying=quote.underlying_price,
             extrinsic=extrinsic,
+            leg_age_days=_leg_age_days(t, rolls, today),
+            rules=rules or load_alert_settings(),
         )
+        # What a seller still earns by holding: the time value, not any amount past the strike.
+        if t.direction == "short" and remaining_dte >= 0 and extrinsic is not None:
+            premium_left = round(extrinsic * 100 * t.contracts, 2)
+            if t.buying_power > 0:
+                months = max(remaining_dte, 1) / 30
+                premium_left_per_month = premium_left / t.buying_power / months
 
     return OptionTradeOut(
         id=t.id,
@@ -156,6 +176,8 @@ async def _to_out(t: OptionTrade, rolls: list[OptionRoll]) -> OptionTradeOut:
         delta=quote.delta,
         theta=quote.theta,
         extrinsic_value=extrinsic,
+        premium_left=premium_left,
+        premium_left_per_month=premium_left_per_month,
         flags=flags,
         rolls=[OptionRollOut(**r.model_dump(), net=roll_net(r)) for r in rolls],
         total_rolls_credit=total_rolls_credit,
@@ -171,7 +193,8 @@ async def _build_response(trades: list[OptionTrade]) -> OptionTradesResponse:
     rolls_by_trade: dict[int, list[OptionRoll]] = {}
     for roll in get_option_rolls():
         rolls_by_trade.setdefault(roll.trade_id, []).append(roll)
-    rows = [await _to_out(t, rolls_by_trade.get(t.id or 0, [])) for t in trades]
+    rules = load_alert_settings()
+    rows = [await _to_out(t, rolls_by_trade.get(t.id or 0, []), rules) for t in trades]
     return OptionTradesResponse(option_trades=rows, ibkr_connected=ibkr_connected)
 
 

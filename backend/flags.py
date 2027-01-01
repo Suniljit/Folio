@@ -3,9 +3,7 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-NEAR_EXPIRY_DAYS = 7
-PROFIT_TARGET = 0.5  # share of the latest leg's premium
-LOW_EXTRINSIC = 0.10  # dollars per share
+from backend.settings import AlertSettings
 
 
 def market_today() -> date:
@@ -36,6 +34,8 @@ def needs_action(
     pct_pl: float | None,
     underlying: float | None,
     extrinsic: float | None,
+    leg_age_days: int | None,
+    rules: AlertSettings,
 ) -> list[str]:
     """Flags for an open trade. Past expiry is shown separately, so nothing is flagged then."""
     if remaining_dte < 0:
@@ -47,12 +47,18 @@ def needs_action(
         and underlying is not None
         and intrinsic_value(option_type, strike, underlying) > 0
     )
-    if in_the_money and extrinsic is not None and extrinsic <= LOW_EXTRINSIC:
+    if in_the_money and extrinsic is not None and extrinsic <= rules.low_extrinsic:
         flags.append("exercise_risk")
     if in_the_money:
         flags.append("past_strike")
-    if pct_pl is not None and pct_pl >= PROFIT_TARGET:
-        flags.append("profit_target")
-    if remaining_dte <= NEAR_EXPIRY_DAYS:
+    if pct_pl is not None:
+        early = leg_age_days is not None and leg_age_days <= rules.early_days
+        # Rounded, so that exactly 80% is not lost to floating point.
+        earned = round(pct_pl * 100, 6)
+        if earned >= rules.profit_pct or (early and earned >= rules.early_profit_pct):
+            flags.append("profit_target")
+    if remaining_dte <= rules.near_expiry_days:
         flags.append("near_expiry")
+    elif remaining_dte <= rules.review_days:
+        flags.append("review_window")
     return flags

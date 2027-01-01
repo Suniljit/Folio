@@ -1,4 +1,4 @@
-"""IBKR connection settings saved from the Settings page.
+"""IBKR connection settings and closing rules saved from the Settings page.
 
 Non-secret values live in settings.json next to the database. The Flex token can
 read account history, so it is kept only in the OS credential store (the macOS
@@ -31,6 +31,18 @@ class IbkrSettings:
     flex_query_id: str = ""
 
 
+@dataclass
+class AlertSettings:
+    """When an open option is listed under Needs action."""
+
+    early_profit_pct: float = 50  # percent of the latest leg's premium ...
+    early_days: int = 14  # ... within this many days of selling it
+    profit_pct: float = 80  # percent earned that counts at any age
+    review_days: int = 21  # days to expiry; 0 turns the reminder off
+    near_expiry_days: int = 7
+    low_extrinsic: float = 0.10  # dollars per share
+
+
 def _defaults() -> IbkrSettings:
     # The environment variables predate the Settings page and still apply until
     # something is saved there.
@@ -45,24 +57,48 @@ def _path():
     return db.DB_PATH.parent / "settings.json"
 
 
-def load_ibkr_settings() -> IbkrSettings:
-    values = asdict(_defaults())
+def _read() -> dict:
     try:
         saved = json.loads(_path().read_text())
-        values.update({k: saved[k] for k in values if k in saved})
+        if isinstance(saved, dict):
+            return saved
+        logger.warning("settings.json is not a settings file, using defaults")
     except FileNotFoundError:
         pass
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError) as exc:
         logger.warning("Could not read settings.json, using defaults: {}", exc)
+    return {}
+
+
+def _write(changes: dict) -> None:
+    path = _path()
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(_read() | changes, indent=2))
+    tmp.chmod(0o600)
+    tmp.replace(path)
+
+
+def load_ibkr_settings() -> IbkrSettings:
+    values = asdict(_defaults())
+    saved = _read()
+    values.update({k: saved[k] for k in values if k in saved})
     return IbkrSettings(**values)
 
 
 def save_ibkr_settings(settings: IbkrSettings) -> None:
-    path = _path()
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(asdict(settings), indent=2))
-    tmp.chmod(0o600)
-    tmp.replace(path)
+    _write(asdict(settings))
+
+
+def load_alert_settings() -> AlertSettings:
+    values = asdict(AlertSettings())
+    saved = _read().get("alerts")
+    if isinstance(saved, dict):
+        values.update({k: saved[k] for k in values if isinstance(saved.get(k), int | float)})
+    return AlertSettings(**values)
+
+
+def save_alert_settings(settings: AlertSettings) -> None:
+    _write({"alerts": asdict(settings)})
 
 
 def get_flex_token() -> str | None:

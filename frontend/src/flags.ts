@@ -1,4 +1,15 @@
-import type { ActionFlag, OptionTrade } from "./types";
+import type { ActionFlag, OptionTrade, TickerEvents } from "./types";
+
+/** Flags an open option whose company reports on or before expiry. */
+export function withEarningsFlag(
+  trade: OptionTrade,
+  events: Record<string, TickerEvents>,
+): OptionTrade {
+  const earnings = events[trade.ticker.toUpperCase()]?.earnings_date;
+  if (trade.status !== "open" || trade.remaining_dte < 0) return trade;
+  if (!earnings || earnings > trade.expiration_date) return trade;
+  return { ...trade, flags: [...trade.flags, "earnings"] };
+}
 
 // Red for danger, green for a gain to take, amber for the rest.
 export function flagClass(flag: ActionFlag): string {
@@ -20,5 +31,9 @@ export function flagLabel(flag: ActionFlag, trade: OptionTrade): string {
     }
     case "near_expiry":
       return "near expiry";
+    case "review_window":
+      return `${trade.remaining_dte} days left`;
+    case "earnings":
+      return "earnings before expiry";
   }
 }

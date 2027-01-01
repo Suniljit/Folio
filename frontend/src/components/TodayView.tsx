@@ -4,7 +4,7 @@ import { UnpricedNote } from "./UnpricedNote";
 import { IbkrWarning } from "./IbkrWarning";
 import { flagClass, flagLabel } from "../flags";
 import { fmtPL, fmtUSD, plClass } from "../format";
-import { contractName, shortDate } from "../trades";
+import { contractName, leftToEarn, shortDate } from "../trades";
 import type { ActionFlag, Holding, OptionTrade, Totals } from "../types";
 
 export interface TodayActions {
@@ -22,7 +22,14 @@ interface TodayViewProps extends TodayActions {
 }
 
 // Most pressing first.
-const URGENCY: ActionFlag[] = ["exercise_risk", "past_strike", "near_expiry", "profit_target"];
+const URGENCY: ActionFlag[] = [
+  "exercise_risk",
+  "past_strike",
+  "near_expiry",
+  "profit_target",
+  "earnings",
+  "review_window",
+];
 
 // Past expiry outranks every flag.
 function urgency(t: OptionTrade): number {
@@ -42,6 +49,10 @@ function reason(t: OptionTrade): string {
     parts.push(`${t.remaining_dte} ${t.remaining_dte === 1 ? "day" : "days"} left`);
   }
   if (t.total_pl !== null) parts.push(`P/L ${fmtPL(t.total_pl)}`);
+  const left = leftToEarn(t);
+  if (left !== null && t.flags.some((f) => f === "profit_target" || f === "review_window")) {
+    parts.push(`${left} left to earn`);
+  }
   return parts.join(" · ");
 }
 
@@ -63,7 +74,9 @@ function NextStep({ trade, ...actions }: { trade: OptionTrade } & TodayActions) 
         ? trade.direction === "short"
           ? ["Roll", actions.onRoll]
           : ["Review", actions.onOpenTrade]
-        : ["Close", actions.onClose];
+        : URGENCY[urgent] === "earnings" || URGENCY[urgent] === "review_window"
+          ? ["Review", actions.onOpenTrade]
+          : ["Close", actions.onClose];
   return (
     <Button type="button" variant="outline" size="sm" onClick={() => act(key)}>
       {label}

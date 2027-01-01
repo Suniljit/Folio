@@ -2,7 +2,7 @@ import { RollHistory } from "./RollHistory";
 import { Button } from "./ui/button";
 import { earningsText, useTickerEvents } from "../events";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
-import { contractName, positionTheta, shortDate } from "../trades";
+import { contractName, leftToEarn, positionTheta, shortDate } from "../trades";
 import type { OptionTrade } from "../types";
 
 export interface TradeActions {
@@ -117,6 +117,9 @@ export function TradePanel({
         </p>
       )}
 
+      {isOpen && isShort && (
+        <Rows title="Worth holding?" rows={[["Still to earn", leftToEarn(trade) ?? "n/a"]]} />
+      )}
       <Rows
         title="Risk"
         rows={[

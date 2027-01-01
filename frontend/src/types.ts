@@ -28,7 +28,14 @@ export interface HoldingsResponse {
 
 export type TradeStatus = "open" | "closed" | "expired" | "assigned";
 
-export type ActionFlag = "exercise_risk" | "past_strike" | "profit_target" | "near_expiry";
+export type ActionFlag =
+  | "exercise_risk"
+  | "past_strike"
+  | "profit_target"
+  | "near_expiry"
+  | "review_window"
+  // Added in the browser from the earnings dates, which load separately from prices.
+  | "earnings";
 
 export interface OptionRollFields {
   roll_date: string;
@@ -86,6 +93,9 @@ export interface OptionTrade {
   delta: number | null;
   theta: number | null;
   extrinsic_value: number | null;
+  // Open sold options only: time value left in dollars, and per month on buying power.
+  premium_left: number | null;
+  premium_left_per_month: number | null;
   flags: ActionFlag[];
   rolls: OptionRoll[];
   total_rolls_credit: number;
@@ -139,6 +149,20 @@ export type IbkrSettingsFields = Pick<
   // null keeps the saved token, "" removes it.
   flex_token: string | null;
 };
+
+export interface AlertSettings {
+  early_profit_pct: number;
+  early_days: number;
+  profit_pct: number;
+  review_days: number;
+  near_expiry_days: number;
+  low_extrinsic: number;
+}
+
+export interface ConnectionTest {
+  ok: boolean;
+  message: string;
+}
 
 export interface ImportCandidate {
   key: string;

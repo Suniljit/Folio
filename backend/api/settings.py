@@ -1,8 +1,16 @@
+from dataclasses import asdict
+
 from fastapi import APIRouter, HTTPException
 
 from backend import ibkr_client, settings
 from backend.api import options_trades
-from backend.schemas import IbkrSettingsIn, IbkrSettingsOut
+from backend.schemas import (
+    AlertSettingsIn,
+    IbkrSettingsIn,
+    IbkrSettingsOut,
+    IbkrTestIn,
+    IbkrTestOut,
+)
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -50,3 +58,21 @@ async def update_ibkr_settings(payload: IbkrSettingsIn) -> IbkrSettingsOut:
     ibkr_client.disconnect()
     options_trades._price_cache.clear()
     return _to_out()
+
+
+@router.post("/ibkr/test", response_model=IbkrTestOut)
+async def check_ibkr_connection(payload: IbkrTestIn) -> IbkrTestOut:
+    """Tries the values in the form, saved or not. Nothing is stored."""
+    ok, message = await ibkr_client.check_connection(payload.host, payload.port, payload.client_id)
+    return IbkrTestOut(ok=ok, message=message)
+
+
+@router.get("/alerts", response_model=AlertSettingsIn)
+def read_alert_settings() -> AlertSettingsIn:
+    return AlertSettingsIn(**asdict(settings.load_alert_settings()))
+
+
+@router.put("/alerts", response_model=AlertSettingsIn)
+def update_alert_settings(payload: AlertSettingsIn) -> AlertSettingsIn:
+    settings.save_alert_settings(settings.AlertSettings(**payload.model_dump()))
+    return payload

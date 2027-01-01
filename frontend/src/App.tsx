@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   createHolding,
@@ -26,6 +26,7 @@ import { TodayView } from "./components/TodayView";
 import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
 import { EventsContext } from "./events";
+import { withEarningsFlag } from "./flags";
 import { contractName, tradeFields } from "./trades";
 import { localToday } from "./lib/utils";
 import type {
@@ -77,9 +78,13 @@ export default function App() {
     unrealized_pl: 0,
     unpriced_count: 0,
   });
-  const [optionTrades, setOptionTrades] = useState<OptionTrade[]>([]);
+  const [storedTrades, setOptionTrades] = useState<OptionTrade[]>([]);
   const [ibkrConnected, setIbkrConnected] = useState(true);
   const [events, setEvents] = useState<Record<string, TickerEvents>>({});
+  const optionTrades = useMemo(
+    () => storedTrades.map((t) => withEarningsFlag(t, events)),
+    [storedTrades, events],
+  );
   const [holdingsLoaded, setHoldingsLoaded] = useState(false);
   const [tradesLoaded, setTradesLoaded] = useState(false);
   const [failed, setFailed] = useState({ holdings: false, trades: false });
@@ -363,7 +368,9 @@ export default function App() {
             </div>
           ) : tab === "settings" ? (
             <div className="dashboard-body">
-              <SettingsView />
+              <SettingsView
+                onRulesSaved={() => getOptionTrades().then(applyOptionTradesResponse, () => {})}
+              />
             </div>
           ) : tab === "income" ? (
             <div className="dashboard-body">

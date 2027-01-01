@@ -387,6 +387,8 @@ class OptionTradeOut(BaseModel):
     delta: float | None
     theta: float | None
     extrinsic_value: float | None
+    premium_left: float | None
+    premium_left_per_month: float | None
     flags: list[str]
     rolls: list[OptionRollOut]
     total_rolls_credit: float
@@ -460,6 +462,51 @@ class IbkrSettingsOut(BaseModel):
     flex_query_id: str
     has_flex_token: bool
     secure_storage: bool
+
+
+class AlertSettingsIn(BaseModel):
+    early_profit_pct: float
+    early_days: int
+    profit_pct: float
+    review_days: int
+    near_expiry_days: int
+    low_extrinsic: float
+
+    @field_validator("early_profit_pct", "profit_pct")
+    @classmethod
+    def validate_percent(cls, v: float) -> float:
+        if not 1 <= v <= 100:
+            raise ValueError("Enter a percentage from 1 to 100")
+        return v
+
+    @field_validator("early_days", "review_days", "near_expiry_days")
+    @classmethod
+    def validate_days(cls, v: int) -> int:
+        if not 0 <= v <= 365:
+            raise ValueError("Enter a number of days from 0 to 365")
+        return v
+
+    @field_validator("low_extrinsic")
+    @classmethod
+    def validate_low_extrinsic(cls, v: float) -> float:
+        if not 0 <= v <= 100:
+            raise ValueError("Enter an amount from 0 to 100")
+        return v
+
+
+class IbkrTestIn(BaseModel):
+    host: str
+    port: int
+    client_id: int
+
+    _host = field_validator("host")(IbkrSettingsIn.validate_host.__func__)
+    _port = field_validator("port")(IbkrSettingsIn.validate_port.__func__)
+    _client_id = field_validator("client_id")(IbkrSettingsIn.validate_client_id.__func__)
+
+
+class IbkrTestOut(BaseModel):
+    ok: bool
+    message: str
 
 
 class ImportPreviewIn(BaseModel):

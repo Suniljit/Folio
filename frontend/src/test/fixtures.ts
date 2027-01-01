@@ -53,6 +53,8 @@ export function makeOptionTrade(overrides: Partial<OptionTrade> = {}): OptionTra
     delta: -0.32,
     theta: -0.08,
     extrinsic_value: 5.5,
+    premium_left: 550,
+    premium_left_per_month: 0.34,
     flags: [],
     rolls: [],
     total_rolls_credit: 0,
