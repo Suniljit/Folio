@@ -61,9 +61,7 @@ export function ExposureSection() {
                     key={row.ticker}
                     className="border-b-[var(--row-separator)] hover:bg-transparent"
                   >
-                    <TableCell className="py-2 pr-1 pl-5 font-semibold">
-                      {row.ticker}
-                    </TableCell>
+                    <TableCell className="py-2 pr-1 pl-5 font-semibold">{row.ticker}</TableCell>
                     <TableCell className="cell-computed px-1 py-2">
                       {fmtUSD(row.shares_value)}
                     </TableCell>
