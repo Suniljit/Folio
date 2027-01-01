@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
+import { NewTradeContext } from "./NewTradeContext";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { fmtUSD } from "../format";
@@ -71,8 +72,17 @@ function preview(form: typeof emptyForm) {
   if (!(strike > 0 && premium > 0 && contracts > 0)) return null;
   const cash = premium * 100 * contracts;
   const cushion = (cash - Number(form.fees)) / (100 * contracts);
+  const days =
+    (Date.parse(form.expiration_date) - Date.parse(form.open_date || localToday())) / 86_400_000;
   return {
     cash,
+    // What the premium is of the cash it secures, per 30 days, if kept to expiry.
+    perMonth:
+      form.direction === "short" && days >= 0
+        ? (cash - Number(form.fees)) /
+          (Number(form.buying_power) || usualBuyingPower(form)) /
+          (Math.max(days, 1) / 30)
+        : null,
     secured: Number(form.buying_power) || usualBuyingPower(form),
     breakeven: form.option_type === "put" ? strike - cushion : strike + cushion,
   };
@@ -531,7 +541,16 @@ export function OptionTradeModal({
                   {form.direction === "long" ? "You pay " : "You collect "}
                   <b>{fmtUSD(summary.cash)}</b> · secures <b>{fmtUSD(summary.secured)}</b> ·
                   breakeven <b>{fmtUSD(summary.breakeven)}</b>
+                  {summary.perMonth !== null && (
+                    <>
+                      {" "}
+                      · <b>{(summary.perMonth * 100).toFixed(1)}%</b> a month if kept to expiry
+                    </>
+                  )}
                 </p>
+              )}
+              {mode === "add" && TICKER_PATTERN.test(form.ticker) && (
+                <NewTradeContext ticker={form.ticker} expiry={form.expiration_date} />
               )}
 
               <details

@@ -74,3 +74,17 @@ def test_lookups_are_cached(client):
         client.get("/api/events")
 
     fetch.assert_called_once_with("AAPL")
+
+
+def test_looks_up_a_ticker_not_yet_held(client):
+    today = market_today()
+    raw = events.RawEvents(earnings=(today + timedelta(days=10),))
+
+    with patch.object(events, "_fetch", return_value=raw):
+        body = client.get("/api/events/NVDA").json()
+
+    assert body["earnings_date"] == (today + timedelta(days=10)).isoformat()
+
+
+def test_rejects_something_that_is_not_a_ticker(client):
+    assert client.get("/api/events/nvda%20corp").status_code == 422
