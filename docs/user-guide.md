@@ -62,7 +62,7 @@ Click an open, sold option to open its panel, then **Roll**. All prices are per 
 
 Add the new strike, expiration and fees, then **Record Roll**. The panel lists past rolls and can undo the latest one.
 
-A trade with an older typed total still shows **Other Roll Credit** when you edit it. Do not record those rolls again.
+A roll credit typed into a trade before rolls were recorded still counts toward its P/L, and can no longer be edited. Do not record those rolls again.
 
 ---
 
@@ -128,7 +128,7 @@ Above the table, a line shows your running profit as trades finished (point at i
 - **Won:** how many of those trades made money.
 - **Return per month:** profit divided by the buying power and the number of 30-day months it was tied up. A trade open for less than a day counts as one day.
 
-When you click **Assigned** on a sold put, Folio asks what you sold the shares for. The gain or loss against the strike is part of that trade's total P/L. If you have not sold them yet, leave it blank and add it later by editing the trade (**Shares sold at**). Leave it blank too if an older trade already has the share loss in Other Roll Credit, or it counts twice. An IBKR import fills it in when it finds the share sale.
+When you click **Assigned** on a sold put, Folio asks what you sold the shares for. The gain or loss against the strike is part of that trade's total P/L. If you have not sold them yet, leave it blank and add it later by editing the trade (**Shares sold at**). Leave it blank too if an older trade already has the share loss in its typed roll credit, or it counts twice. An IBKR import fills it in when it finds the share sale.
 
 ## Cash collected
 
