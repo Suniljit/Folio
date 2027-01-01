@@ -1,7 +1,8 @@
 import { TickerDates } from "./TickerDates";
 import { Button } from "./ui/button";
 import { UnpricedNote } from "./UnpricedNote";
-import { flagLabel } from "../flags";
+import { IbkrWarning } from "./IbkrWarning";
+import { flagClass, flagLabel } from "../flags";
 import { fmtPL, fmtUSD, plClass } from "../format";
 import { contractName, shortDate } from "../trades";
 import type { ActionFlag, Holding, OptionTrade, Totals } from "../types";
@@ -17,6 +18,7 @@ interface TodayViewProps extends TodayActions {
   totals: Totals;
   holdings: Holding[];
   optionTrades: OptionTrade[];
+  ibkrConnected: boolean;
 }
 
 // Most pressing first.
@@ -69,7 +71,13 @@ function NextStep({ trade, ...actions }: { trade: OptionTrade } & TodayActions) 
   );
 }
 
-export function TodayView({ totals, holdings, optionTrades, ...actions }: TodayViewProps) {
+export function TodayView({
+  totals,
+  holdings,
+  optionTrades,
+  ibkrConnected,
+  ...actions
+}: TodayViewProps) {
   const open = optionTrades.filter((t) => t.status === "open");
   const priced = open.filter((t) => t.total_pl !== null);
   const openPl =
@@ -120,12 +128,22 @@ export function TodayView({ totals, holdings, optionTrades, ...actions }: TodayV
         ))}
       </dl>
       <UnpricedNote count={totals.unpriced_count} />
+      {!ibkrConnected && open.length > 0 && (
+        <IbkrWarning>
+          IBKR not connected, so profit targets and exercise risk cannot be checked. Open TWS and
+          make sure the API is enabled.
+        </IbkrWarning>
+      )}
 
       <section className="dashboard-section">
         <h2 className="dashboard-section-label">Needs action ({pressing.length})</h2>
         <div className="holdings-panel">
           {pressing.length === 0 ? (
-            <p className="refresh-caption px-4 py-4">Nothing needs doing.</p>
+            <p className="refresh-caption px-4 py-4">
+              {ibkrConnected || open.length === 0
+                ? "Nothing needs doing."
+                : "Nothing flagged by the checks that could run."}
+            </p>
           ) : (
             <ul className="action-list">
               {pressing.map((t) => (
@@ -147,7 +165,7 @@ export function TodayView({ totals, holdings, optionTrades, ...actions }: TodayV
                     {t.flags
                       .filter((flag) => flag !== "near_expiry" || t.remaining_dte >= 0)
                       .map((flag) => (
-                        <span key={flag} className="status-badge status-badge-warning">
+                        <span key={flag} className={flagClass(flag)}>
                           {flagLabel(flag, t)}
                         </span>
                       ))}

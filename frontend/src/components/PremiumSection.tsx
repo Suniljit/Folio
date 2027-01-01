@@ -90,7 +90,7 @@ export function PremiumSection() {
   return (
     <div className="dashboard-section">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="dashboard-section-label">Premium income</h2>
+        <h2 className="dashboard-section-label">Cash collected</h2>
         {data && data.tickers.length > 0 && (
           <select
             aria-label="Ticker"
@@ -105,7 +105,7 @@ export function PremiumSection() {
           </select>
         )}
       </div>
-      {failed && <span className="refresh-caption">Could not load premium income.</span>}
+      {failed && <span className="refresh-caption">Could not load cash collected.</span>}
       {data && data.tickers.length === 0 && (
         <span className="refresh-caption">No option trades yet.</span>
       )}
@@ -125,8 +125,8 @@ export function PremiumSection() {
             />
           )}
           <span className="refresh-caption">
-            Premium received minus buybacks, closing costs and fees. Gains and losses on assigned
-            shares are not included.
+            Premium received minus buybacks, closing costs and fees, open trades included. Gains and
+            losses on assigned shares are not included.
           </span>
           {hasUndated && (
             <span className="refresh-caption">

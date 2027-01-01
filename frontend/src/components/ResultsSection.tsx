@@ -75,8 +75,8 @@ export function ResultsSection() {
 
   return (
     <div className="dashboard-section">
-      <span className="dashboard-section-label">Realised results</span>
-      {failed && <span className="refresh-caption">Could not load realised results.</span>}
+      <h2 className="dashboard-section-label">Finished trades</h2>
+      {failed && <span className="refresh-caption">Could not load finished trades.</span>}
       {data && (
         <>
           <div className="trade-filters" role="group" aria-label="Group results by">

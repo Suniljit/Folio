@@ -211,6 +211,18 @@
   color: var(--color-warning);
 }
 
+.status-badge-danger {
+  border-color: color-mix(in srgb, var(--color-negative) 45%, transparent);
+  background: color-mix(in srgb, var(--color-negative) 12%, transparent);
+  color: var(--color-negative);
+}
+
+.status-badge-good {
+  border-color: color-mix(in srgb, var(--color-positive) 45%, transparent);
+  background: var(--color-positive-bg);
+  color: var(--color-positive);
+}
+
 .roll-history {
   margin-top: 12px;
   font-size: 13px;
