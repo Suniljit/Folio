@@ -11,5 +11,6 @@ extraResources:
     to: folio-backend
 mac:
   category: public.app-category.finance
+  icon: electron/icon.png
   target:
     - dmg
