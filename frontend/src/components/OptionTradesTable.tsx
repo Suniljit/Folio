@@ -19,9 +19,20 @@ const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-const columns = ["Position", "Origin", "DTE", "Qty", "Entry", "Now", "Total P/L", "Leg %", ""];
+const columns = [
+  "Position",
+  "Origin",
+  "DTE",
+  "Qty",
+  "Entry",
+  "Now",
+  "Extrinsic",
+  "Total P/L",
+  "Leg %",
+  "",
+];
 
-const columnWidths = ["28%", "10%", "10%", "6%", "10%", "10%", "11%", "9%", "6%"];
+const columnWidths = ["26%", "9%", "8%", "5%", "9%", "9%", "10%", "10%", "8%", "6%"];
 
 const headerClass =
   "h-auto whitespace-normal px-1 py-3.5 text-[11px] tracking-[0.04em] uppercase text-muted-foreground first:pl-5 last:pr-5";

@@ -27,6 +27,8 @@ export interface HoldingsResponse {
 
 export type TradeStatus = "open" | "closed" | "expired" | "assigned";
 
+export type ActionFlag = "exercise_risk" | "past_strike" | "profit_target" | "near_expiry";
+
 export interface OptionTrade {
   id: number | null;
   clientKey: string;
@@ -55,6 +57,11 @@ export interface OptionTrade {
   pct_pl: number | null;
   total_pl: number | null;
   roi: number | null;
+  underlying_price: number | null;
+  delta: number | null;
+  theta: number | null;
+  extrinsic_value: number | null;
+  flags: ActionFlag[];
 }
 
 export type OptionTradeFields = Pick<

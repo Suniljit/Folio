@@ -32,6 +32,24 @@ describe("OptionTradeRow", () => {
     expect(screen.getAllByText("n/a")).toHaveLength(3);
   });
 
+  it("shows flags and the position's Greeks", async () => {
+    const user = userEvent.setup();
+    const trade = makeOptionTrade({
+      flags: ["exercise_risk", "past_strike"],
+      extrinsic_value: 0.04,
+    });
+    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} />);
+
+    expect(screen.getByText("exercise risk")).toBeInTheDocument();
+    expect(screen.getByText("below strike")).toBeInTheDocument();
+    expect(screen.getByText("$0.04")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { expanded: false }));
+
+    expect(screen.getByText("-0.32")).toBeInTheDocument();
+    expect(screen.getByText("+$8.00")).toBeInTheDocument(); // sold, so decay is a gain
+  });
+
   it("calls onEdit with the row's clientKey when the edit button is clicked", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
