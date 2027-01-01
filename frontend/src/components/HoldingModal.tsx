@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { fmtUSD } from "../format";
 import type { Holding } from "../types";
 
 const emptyForm = { company_name: "", ticker: "", shares_owned: "", avg_price: "", fees: "" };
@@ -50,7 +51,8 @@ function validate(form: typeof emptyForm): Record<string, string> {
 interface HoldingModalProps {
   open: boolean;
   mode: "add" | "edit";
-  initialValues?: HoldingFields;
+  /** `total_cost` is the saved figure, shown for reference. */
+  initialValues?: HoldingFields & { total_cost?: number };
   onClose: () => void;
   onSubmit: (row: HoldingFields) => Promise<void>;
   onDelete?: () => void | Promise<void>;
@@ -273,6 +275,12 @@ export function HoldingModal({
                   {fieldErrors.fees && <div className="modal-field-error">{fieldErrors.fees}</div>}
                 </div>
               </div>
+
+              {mode === "edit" && initialValues?.total_cost !== undefined && (
+                <p className="form-preview">
+                  Total cost as saved, fees included: <b>{fmtUSD(initialValues.total_cost)}</b>
+                </p>
+              )}
 
               {fieldErrors._global && <div className="modal-error">{fieldErrors._global}</div>}
             </div>

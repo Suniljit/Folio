@@ -1,4 +1,4 @@
-import { fmtPL, fmtUSD, plClass } from "../format";
+import { fmtPL, plClass } from "../format";
 import { positionTheta } from "../trades";
 import type { OptionTrade } from "../types";
 
@@ -9,25 +9,11 @@ function sum(values: (number | null)[]): number | null {
 
 export function OptionsSummary({ optionTrades }: { optionTrades: OptionTrade[] }) {
   const open = optionTrades.filter((t) => t.status === "open");
-  const openPl = sum(open.map((t) => t.total_pl));
   const theta = sum(open.map(positionTheta));
-  const unpriced = open.filter((t) => t.total_pl === null).length;
   const soon = open.filter((t) => t.remaining_dte <= 7);
   const past = soon.filter((t) => t.remaining_dte < 0).length;
 
   const items = [
-    {
-      label: "Open P/L",
-      value: fmtPL(openPl),
-      tone: plClass(openPl),
-      note: unpriced ? `${unpriced} without a price` : `${open.length} open`,
-    },
-    {
-      label: "Buying power used",
-      value: fmtUSD(sum(open.map((t) => t.buying_power))),
-      tone: "",
-      note: `${open.length} open`,
-    },
     {
       label: "Theta per day",
       value: fmtPL(theta),

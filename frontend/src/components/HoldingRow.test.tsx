@@ -20,14 +20,13 @@ describe("HoldingRow", () => {
     expect(screen.getByText("AAPL")).toBeInTheDocument();
     expect(screen.getByText("20")).toBeInTheDocument();
     expect(screen.getByText("$315.32")).toBeInTheDocument();
-    expect(screen.getByText("$4,001.50")).toBeInTheDocument();
     expect(screen.getByText("$6,306.40")).toBeInTheDocument();
     expect(screen.getByText("+$2,304.90")).toBeInTheDocument();
     expect(screen.getByText("+57.60%")).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
   });
 
-  it("says what the company does, and shows all of it on a click", async () => {
+  it("shows the industry, and the description on a click", async () => {
     vi.mocked(api.getCompany).mockResolvedValue({
       industry: "Consumer Electronics",
       description: "Apple makes phones.",
@@ -36,8 +35,10 @@ describe("HoldingRow", () => {
     render(<HoldingRow share={0.25} holding={makeHolding()} onEdit={vi.fn()} />);
 
     const about = await screen.findByRole("button", { name: /about aapl/i });
-    expect(about).toHaveTextContent("Consumer Electronics · Apple makes phones.");
+    expect(about).toHaveTextContent("Consumer Electronics");
+    expect(about).not.toHaveTextContent("Apple makes phones.");
     await user.click(about);
+    expect(about).toHaveTextContent("Consumer Electronics · Apple makes phones.");
 
     expect(about).toHaveAttribute("aria-expanded", "true");
   });
