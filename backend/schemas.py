@@ -92,6 +92,8 @@ class HoldingOut(BaseModel):
     total_cost: float
     market_value: float | None
     unrealized_pl: float | None
+    # unrealized_pl as a share of total_cost.
+    unrealized_pct: float | None
 
 
 class Totals(BaseModel):

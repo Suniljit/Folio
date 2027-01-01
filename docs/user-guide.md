@@ -62,7 +62,7 @@ A trade with an older typed total still shows **Other Roll Credit** when you edi
 
 ## Understanding the summary cards
 
-Three stat cards appear above the table on the Stocks tab:
+Three totals appear above the table on the Stocks tab, and holdings are listed largest first:
 
 | Card | Meaning |
 |------|---------|

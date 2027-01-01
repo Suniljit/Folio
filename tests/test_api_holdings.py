@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 VALID_HOLDING = {
     "company_name": "Apple",
     "ticker": "AAPL",
@@ -150,3 +152,13 @@ def test_zero_fees_is_allowed(client):
         response = client.post("/api/holdings", json={**VALID_HOLDING, "fees": 0})
 
     assert response.status_code == 201
+
+
+def test_holding_reports_gain_as_a_share_of_cost(client):
+    with patch("backend.api.holdings.fetch_prices", return_value={"AAPL": 300.0}):
+        row = client.post(
+            "/api/holdings",
+            json={"company_name": "Apple", "ticker": "AAPL", "shares_owned": 10, "avg_price": 200},
+        ).json()
+
+    assert row["unrealized_pct"] == pytest.approx(0.5)

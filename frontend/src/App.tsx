@@ -20,7 +20,6 @@ import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable, type TradesView } from "./components/OptionTradesTable";
 import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
-import { StatCards } from "./components/StatCards";
 import { TodayView } from "./components/TodayView";
 import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
@@ -301,10 +300,9 @@ export default function App() {
           </div>
         ) : tab === "holdings" ? (
           <div className="dashboard-body">
-            <StatCards totals={totals} />
-            <div className="refresh-caption">Prices refresh every 30s.</div>
             <HoldingsTable
               holdings={holdings}
+              totals={totals}
               onEdit={(clientKey) => {
                 const holding = holdings.find((h) => h.clientKey === clientKey);
                 if (holding) setModal({ mode: "edit", kind: "holding", holding });

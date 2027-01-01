@@ -2,11 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HoldingRow } from "./HoldingRow";
+import { HoldingsTable } from "./HoldingsTable";
 import { makeHolding } from "../test/fixtures";
 
 describe("HoldingRow", () => {
   it("renders holding fields and computed fields as read-only text", () => {
-    render(<HoldingRow holding={makeHolding()} onEdit={vi.fn()} />);
+    render(<HoldingRow share={0.25} holding={makeHolding()} onEdit={vi.fn()} />);
 
     expect(screen.getByText("Apple")).toBeInTheDocument();
     expect(screen.getByText("AAPL")).toBeInTheDocument();
@@ -15,10 +16,14 @@ describe("HoldingRow", () => {
     expect(screen.getByText("$4,001.50")).toBeInTheDocument();
     expect(screen.getByText("$6,306.40")).toBeInTheDocument();
     expect(screen.getByText("+$2,304.90")).toBeInTheDocument();
+    expect(screen.getByText("+57.60%")).toBeInTheDocument();
+    expect(screen.getByText("25%")).toBeInTheDocument();
   });
 
   it("shows a negative unrealized P/L in the negative style", () => {
-    render(<HoldingRow holding={makeHolding({ unrealized_pl: -100 })} onEdit={vi.fn()} />);
+    render(
+      <HoldingRow share={0.25} holding={makeHolding({ unrealized_pl: -100 })} onEdit={vi.fn()} />,
+    );
 
     const plCell = screen.getByText("-$100.00");
     expect(plCell.className).toContain("negative");
@@ -27,10 +32,31 @@ describe("HoldingRow", () => {
   it("calls onEdit with the row's clientKey when the edit button is clicked", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    render(<HoldingRow holding={makeHolding()} onEdit={onEdit} />);
+    render(<HoldingRow share={0.25} holding={makeHolding()} onEdit={onEdit} />);
 
     await user.click(screen.getByRole("button", { name: /edit/i }));
 
     expect(onEdit).toHaveBeenCalledWith("1");
+  });
+});
+
+describe("HoldingsTable", () => {
+  it("lists the largest holding first, with totals and each share", () => {
+    render(
+      <HoldingsTable
+        holdings={[
+          makeHolding({ clientKey: "1", ticker: "SMALL", market_value: 100 }),
+          makeHolding({ clientKey: "2", ticker: "BIG", market_value: 300 }),
+        ]}
+        totals={{ market_value: 400, total_cost: 350, unrealized_pl: -50, unpriced_count: 0 }}
+        onEdit={vi.fn()}
+        onAddOpen={vi.fn()}
+      />,
+    );
+
+    const tickers = screen.getAllByText(/^(BIG|SMALL)$/).map((el) => el.textContent);
+    expect(tickers).toEqual(["BIG", "SMALL"]);
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByText("-$50.00").className).toContain("negative");
   });
 });
