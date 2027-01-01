@@ -69,7 +69,7 @@ export function OptionTradeRow({
             onClick={() => onToggle(trade.clientKey)}
           >
             <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-            <span className="font-semibold text-[var(--color-gold)]">{contract}</span>
+            <span className="font-semibold text-[var(--color-brand)]">{contract}</span>
             <span className="text-[var(--color-text-dim)]">{shortDate(trade.expiration_date)}</span>
           </button>
           {trade.flags.length > 0 && (

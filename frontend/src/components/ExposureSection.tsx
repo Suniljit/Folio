@@ -47,7 +47,7 @@ export function ExposureSection() {
           <div className="holdings-panel">
             <Table className="table-fixed">
               <TableHeader>
-                <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+                <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
                   {columns.map((label) => (
                     <TableHead key={label} className={headerClass}>
                       {label}
@@ -61,7 +61,7 @@ export function ExposureSection() {
                     key={row.ticker}
                     className="border-b-[var(--row-separator)] hover:bg-transparent"
                   >
-                    <TableCell className="py-2 pr-1 pl-5 font-semibold text-[var(--color-gold)]">
+                    <TableCell className="py-2 pr-1 pl-5 font-semibold text-[var(--color-brand)]">
                       {row.ticker}
                     </TableCell>
                     <TableCell className="cell-computed px-1 py-2">

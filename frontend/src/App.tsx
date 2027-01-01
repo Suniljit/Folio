@@ -18,11 +18,10 @@ import { HoldingsTable } from "./components/HoldingsTable";
 import { IncomeView } from "./components/IncomeView";
 import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable, type TradesView } from "./components/OptionTradesTable";
-import { PageHeader } from "./components/PageHeader";
 import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
 import { StatCards } from "./components/StatCards";
-import { TabDock, type Tab } from "./components/TabDock";
+import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
 import type {
   Holding,
@@ -232,26 +231,25 @@ export default function App() {
 
   return (
     <div className="page">
-      <div className="dashboard">
+      <TopBar active={tab} onChange={setTab} />
+      <main>
         {loadFailed && (
-          <div role="alert" className="load-error mx-[38px] mt-[20px]">
+          <div role="alert" className="load-error mx-[24px] mt-[20px]">
             {ready
               ? "Couldn't refresh. Showing the last loaded figures; trying again every 30s."
               : "Couldn't load your data. Trying again every 30s."}
           </div>
         )}
         {!ready ? (
-          <div className="dashboard-body dashboard-body-with-dock">
-            <PageHeader />
+          <div className="dashboard-body">
             {!loadFailed && <div className="refresh-caption">Loading…</div>}
           </div>
         ) : tab === "dashboard" ? (
-          <div className="dashboard-body dashboard-body-with-dock">
+          <div className="dashboard-body">
             <DashboardView totals={totals} holdings={holdings} optionTrades={optionTrades} />
           </div>
         ) : tab === "holdings" ? (
-          <div className="dashboard-body dashboard-body-with-dock">
-            <PageHeader />
+          <div className="dashboard-body">
             <StatCards totals={totals} />
             <div className="refresh-caption">Prices refresh every 30s.</div>
             <HoldingsTable
@@ -264,18 +262,15 @@ export default function App() {
             />
           </div>
         ) : tab === "settings" ? (
-          <div className="dashboard-body dashboard-body-with-dock">
-            <PageHeader />
+          <div className="dashboard-body">
             <SettingsView />
           </div>
         ) : tab === "income" ? (
-          <div className="dashboard-body dashboard-body-with-dock">
-            <PageHeader />
+          <div className="dashboard-body">
             <IncomeView />
           </div>
         ) : (
-          <div className="dashboard-body dashboard-body-with-dock">
-            <PageHeader />
+          <div className="dashboard-body">
             <OptionTradesTable
               optionTrades={optionTrades}
               ibkrConnected={ibkrConnected}
@@ -292,8 +287,7 @@ export default function App() {
             />
           </div>
         )}
-        <TabDock active={tab} onChange={setTab} />
-      </div>
+      </main>
       <HoldingModal
         open={modal?.kind === "holding"}
         mode={modal?.mode ?? "add"}

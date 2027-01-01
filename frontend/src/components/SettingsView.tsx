@@ -147,7 +147,7 @@ export function SettingsView() {
             Remove token
           </Button>
         )}
-        <Button type="submit" variant="gold" disabled={busy}>
+        <Button type="submit" variant="brand" disabled={busy}>
           Save
         </Button>
       </div>

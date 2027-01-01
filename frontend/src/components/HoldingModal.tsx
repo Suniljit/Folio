@@ -147,7 +147,7 @@ export function HoldingModal({
         aria-label={title}
         // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-[460px] gap-[22px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85),0_0_0_1px_oklch(0.76_0.09_85_/_0.12),0_0_60px_-10px_oklch(0.76_0.09_85_/_0.15)]"
+        className="max-w-[460px] gap-[22px] rounded-[24px] border-[var(--color-line-strong)] bg-[var(--color-surface)] px-8 pt-[30px] pb-7 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.6)]"
       >
         {confirmingDelete ? (
           <>
@@ -293,7 +293,7 @@ export function HoldingModal({
                 <Button type="button" variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="gold" disabled={submitting}>
+                <Button type="submit" variant="brand" disabled={submitting}>
                   {submitLabel}
                 </Button>
               </div>

@@ -84,7 +84,7 @@ export function PremiumSection() {
           <div className="holdings-panel">
             <Table>
               <TableHeader>
-                <TableRow className="border-b-[var(--color-table-header-border)] hover:bg-transparent">
+                <TableRow className="border-b-[var(--color-line-strong)] hover:bg-transparent">
                   {["Month", ...data.tickers, "Total"].map((label) => (
                     <TableHead key={label} className={headerClass}>
                       {label}
