@@ -39,6 +39,10 @@ Folio starts dark. The sun or moon button in the top bar switches, and the choic
 
 ---
 
+## Before you add a trade
+
+Under the New trade form, Folio shows what you collect, the cash it secures, your breakeven and, for a sold option, the premium as a return per month. Once you type a ticker it also says what you already have in it, and warns when earnings fall on or before the expiry you entered.
+
 ## Closing an option
 
 Click a position to open its panel.
