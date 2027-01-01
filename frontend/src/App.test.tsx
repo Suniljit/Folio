@@ -328,3 +328,70 @@ describe("App load failures", () => {
     expect(screen.getAllByText("$6,306.40").length).toBeGreaterThan(0);
   });
 });
+
+describe("App smoothness", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mockedGetHoldings.mockResolvedValue(response());
+    mockedGetOptionTrades.mockResolvedValue({
+      option_trades: [tradeRow({ status: "closed", close_price: 1 })],
+      ibkr_connected: true,
+    });
+  });
+
+  const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(screen.getByRole("button", { name }));
+
+  it("keeps the trades filter and opened rows across tabs", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openTab(user, "Trades");
+    await openTab(user, "Closed");
+    await user.click(await screen.findByRole("button", { expanded: false }));
+
+    await openTab(user, "Holdings");
+    await openTab(user, "Trades");
+
+    expect(screen.getByRole("button", { name: "Closed" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { expanded: true })).toBeInTheDocument();
+  });
+
+  it("saves a form on Enter", async () => {
+    const user = userEvent.setup();
+    mockedUpdateHolding.mockResolvedValue(holdingRow({ shares_owned: 30 }));
+    render(<App />);
+    await openTab(user, "Holdings");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+
+    const shares = screen.getByDisplayValue("20");
+    await user.clear(shares);
+    await user.type(shares, "30{Enter}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mockedUpdateHolding).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a form open when the click lands outside it", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(<App />);
+    await openTab(user, "Holdings");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+
+    await user.click(document.body);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says when a delete fails", async () => {
+    const user = userEvent.setup();
+    mockedDeleteHolding.mockRejectedValue(new Error("500"));
+    render(<App />);
+    await openTab(user, "Holdings");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't delete");
+    expect(screen.getByText("Delete Holding")).toBeInTheDocument();
+  });
+});

@@ -14,11 +14,19 @@ interface OptionTradesTableProps {
   onUndoRoll: (clientKey: string) => void;
   onAddOpen: () => void;
   onImported: () => void;
+  view: TradesView;
+  onViewChange: (view: TradesView) => void;
 }
 
-type Filter = "open" | "finished" | "all";
+export type TradeFilter = "open" | "finished" | "all";
 
-const filters: { id: Filter; label: string }[] = [
+/** Lives in App so that switching tabs does not reset it. */
+export interface TradesView {
+  filter: TradeFilter;
+  expanded: string[];
+}
+
+const filters: { id: TradeFilter; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "finished", label: "Closed" },
   { id: "all", label: "All" },
@@ -50,8 +58,17 @@ export function OptionTradesTable({
   onUndoRoll,
   onAddOpen,
   onImported,
+  view,
+  onViewChange,
 }: OptionTradesTableProps) {
-  const [filter, setFilter] = useState<Filter>("open");
+  const { filter, expanded } = view;
+  const toggleExpanded = (clientKey: string) =>
+    onViewChange({
+      filter,
+      expanded: expanded.includes(clientKey)
+        ? expanded.filter((key) => key !== clientKey)
+        : [...expanded, clientKey],
+    });
   const [importing, setImporting] = useState(false);
 
   // Soonest expiry first; finished trades show the most recent first.
@@ -71,7 +88,7 @@ export function OptionTradesTable({
             type="button"
             className={`trade-filter ${f.id === filter ? "active" : ""}`}
             aria-pressed={f.id === filter}
-            onClick={() => setFilter(f.id)}
+            onClick={() => onViewChange({ filter: f.id, expanded })}
           >
             {f.label}
           </button>
@@ -107,6 +124,8 @@ export function OptionTradesTable({
               <OptionTradeRow
                 key={t.clientKey}
                 trade={t}
+                expanded={expanded.includes(t.clientKey)}
+                onToggle={toggleExpanded}
                 onEdit={onEdit}
                 onRoll={onRoll}
                 onUndoRoll={onUndoRoll}

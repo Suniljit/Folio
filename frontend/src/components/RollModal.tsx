@@ -119,75 +119,86 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         aria-label={title}
+        // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
+        onInteractOutside={(e) => e.preventDefault()}
         className="max-w-[520px] gap-[22px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7"
       >
-        <DialogHeader>
-          <DialogTitle className="text-[20px] font-[650] tracking-[-0.01em] text-[var(--color-heading)]">
-            {title}
-          </DialogTitle>
-        </DialogHeader>
+        <form
+          noValidate
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!submitting) handleSubmit();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-[20px] font-[650] tracking-[-0.01em] text-[var(--color-heading)]">
+              {title}
+            </DialogTitle>
+          </DialogHeader>
 
-        <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
-          {/* Only a put leaves you buying shares. */}
-          {trade.option_type === "put" && (
-            <div className="trade-filters" role="group" aria-label="Assignment">
-              {[false, true].map((value) => (
-                <button
-                  key={String(value)}
-                  type="button"
-                  className={`trade-filter ${assigned === value ? "active" : ""}`}
-                  aria-pressed={assigned === value}
-                  onClick={() => {
-                    setAssigned(value);
-                    setFieldErrors({});
-                  }}
-                >
-                  {value ? "Assigned" : "Not assigned"}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <fieldset className="modal-group">
-            <legend>{assigned ? "Shares" : "Old option"}</legend>
-            {assigned && (
-              <p className="text-sm text-muted-foreground">
-                {shares} shares bought at {fmtUSD(trade.strike)}.
-              </p>
+          <div className="modal-fields max-h-[65vh] overflow-y-auto pr-1">
+            {/* Only a put leaves you buying shares. */}
+            {trade.option_type === "put" && (
+              <div className="trade-filters" role="group" aria-label="Assignment">
+                {[false, true].map((value) => (
+                  <button
+                    key={String(value)}
+                    type="button"
+                    className={`trade-filter ${assigned === value ? "active" : ""}`}
+                    aria-pressed={assigned === value}
+                    onClick={() => {
+                      setAssigned(value);
+                      setFieldErrors({});
+                    }}
+                  >
+                    {value ? "Assigned" : "Not assigned"}
+                  </button>
+                ))}
+              </div>
             )}
-            <div className="modal-field-row">
-              {assigned
-                ? field("share_sale_price", "Stock Sell Price (per share)")
-                : field("buyback_price", "Option Buyback Price (per share)")}
-              {field("roll_date", "Roll Date", "date")}
-            </div>
-          </fieldset>
 
-          <fieldset className="modal-group">
-            <legend>New option</legend>
-            <div className="modal-field-row">
-              {field("new_premium", "Option Sell Price (per share)")}
-              {field("new_strike", "New Strike")}
-            </div>
-            <div className="modal-field-row">
-              {field("new_expiration", "New Expiration", "date")}
-              {field("fees", "Fees for this roll")}
-            </div>
-          </fieldset>
+            <fieldset className="modal-group">
+              <legend>{assigned ? "Shares" : "Old option"}</legend>
+              {assigned && (
+                <p className="text-sm text-muted-foreground">
+                  {shares} shares bought at {fmtUSD(trade.strike)}.
+                </p>
+              )}
+              <div className="modal-field-row">
+                {assigned
+                  ? field("share_sale_price", "Stock Sell Price (per share)")
+                  : field("buyback_price", "Option Buyback Price (per share)")}
+                {field("roll_date", "Roll Date", "date")}
+              </div>
+            </fieldset>
 
-          {(fieldErrors._global || fieldErrors.assigned) && (
-            <div className="modal-error">{fieldErrors._global || fieldErrors.assigned}</div>
-          )}
-        </div>
+            <fieldset className="modal-group">
+              <legend>New option</legend>
+              <div className="modal-field-row">
+                {field("new_premium", "Option Sell Price (per share)")}
+                {field("new_strike", "New Strike")}
+              </div>
+              <div className="modal-field-row">
+                {field("new_expiration", "New Expiration", "date")}
+                {field("fees", "Fees for this roll")}
+              </div>
+            </fieldset>
 
-        <DialogFooter className="m-0 flex-row justify-end gap-[10px] rounded-none border-t-0 bg-transparent p-0">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="button" variant="gold" disabled={submitting} onClick={handleSubmit}>
-            Record Roll
-          </Button>
-        </DialogFooter>
+            {(fieldErrors._global || fieldErrors.assigned) && (
+              <div className="modal-error">{fieldErrors._global || fieldErrors.assigned}</div>
+            )}
+          </div>
+
+          <DialogFooter className="m-0 flex-row justify-end gap-[10px] rounded-none border-t-0 bg-transparent p-0">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="gold" disabled={submitting}>
+              Record Roll
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

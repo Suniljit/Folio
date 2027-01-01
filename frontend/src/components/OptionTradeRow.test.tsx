@@ -1,15 +1,21 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { OptionTradeRow } from "./OptionTradeRow";
 import { makeOptionTrade } from "../test/fixtures";
 
 const rollProps = { onRoll: vi.fn(), onUndoRoll: vi.fn() };
 
+function Row(props: Omit<ComponentProps<typeof OptionTradeRow>, "expanded" | "onToggle">) {
+  const [expanded, setExpanded] = useState(false);
+  return <OptionTradeRow {...props} expanded={expanded} onToggle={() => setExpanded((v) => !v)} />;
+}
+
 describe("OptionTradeRow", () => {
   it("shows the summary columns and reveals the rest on request", async () => {
     const user = userEvent.setup();
-    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={vi.fn()} {...rollProps} />);
+    render(<Row trade={makeOptionTrade()} onEdit={vi.fn()} {...rollProps} />);
 
     expect(screen.getByText("NVDA 195 P")).toBeInTheDocument();
     expect(screen.getByText("Sunil")).toBeInTheDocument();
@@ -29,7 +35,7 @@ describe("OptionTradeRow", () => {
       pct_pl: null,
       total_pl: null,
     });
-    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} {...rollProps} />);
+    render(<Row trade={trade} onEdit={vi.fn()} {...rollProps} />);
 
     expect(screen.getAllByText("n/a")).toHaveLength(3);
   });
@@ -40,7 +46,7 @@ describe("OptionTradeRow", () => {
       flags: ["exercise_risk", "past_strike"],
       extrinsic_value: 0.04,
     });
-    render(<OptionTradeRow trade={trade} onEdit={vi.fn()} {...rollProps} />);
+    render(<Row trade={trade} onEdit={vi.fn()} {...rollProps} />);
 
     expect(screen.getByText("exercise risk")).toBeInTheDocument();
     expect(screen.getByText("below strike")).toBeInTheDocument();
@@ -55,7 +61,7 @@ describe("OptionTradeRow", () => {
   it("calls onEdit with the row's clientKey when the edit button is clicked", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    render(<OptionTradeRow trade={makeOptionTrade()} onEdit={onEdit} {...rollProps} />);
+    render(<Row trade={makeOptionTrade()} onEdit={onEdit} {...rollProps} />);
 
     await user.click(screen.getByRole("button", { name: /edit/i }));
 

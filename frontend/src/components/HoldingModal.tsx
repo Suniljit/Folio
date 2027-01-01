@@ -53,7 +53,7 @@ interface HoldingModalProps {
   initialValues?: HoldingFields;
   onClose: () => void;
   onSubmit: (row: HoldingFields) => Promise<void>;
-  onDelete?: () => void;
+  onDelete?: () => void | Promise<void>;
 }
 
 export function HoldingModal({
@@ -68,6 +68,8 @@ export function HoldingModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +77,8 @@ export function HoldingModal({
     setFieldErrors({});
     setSubmitting(false);
     setConfirmingDelete(false);
+    setDeleting(false);
+    setDeleteError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -120,6 +124,18 @@ export function HoldingModal({
     }
   };
 
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete?.();
+    } catch {
+      setDeleteError("Couldn't delete. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const title = mode === "edit" ? "Edit Holding" : "Add Holding";
   const submitLabel = mode === "edit" ? "Save" : "Add Holding";
   const inputClass = (field: string) =>
@@ -129,6 +145,8 @@ export function HoldingModal({
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
       <DialogContent
         aria-label={title}
+        // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
+        onInteractOutside={(e) => e.preventDefault()}
         className="max-w-[460px] gap-[22px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85),0_0_0_1px_oklch(0.76_0.09_85_/_0.12),0_0_60px_-10px_oklch(0.76_0.09_85_/_0.15)]"
       >
         {confirmingDelete ? (
@@ -143,19 +161,43 @@ export function HoldingModal({
               <p className="text-sm text-muted-foreground">
                 Delete this holding? This can&apos;t be undone.
               </p>
+              {deleteError && (
+                <div role="alert" className="modal-error">
+                  {deleteError}
+                </div>
+              )}
             </div>
 
             <DialogFooter className="m-0 flex-row justify-end gap-[10px] rounded-none border-t-0 bg-transparent p-0">
-              <Button type="button" variant="outline" onClick={() => setConfirmingDelete(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setConfirmingDelete(false);
+                  setDeleteError("");
+                }}
+              >
                 Cancel
               </Button>
-              <Button type="button" variant="destructive" onClick={onDelete}>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting}
+                onClick={handleDelete}
+              >
                 Delete
               </Button>
             </DialogFooter>
           </>
         ) : (
-          <>
+          <form
+            noValidate
+            className="contents"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!submitting) handleSubmit();
+            }}
+          >
             <DialogHeader>
               <DialogTitle className="text-[20px] font-[650] tracking-[-0.01em] text-[var(--color-heading)]">
                 {title}
@@ -251,12 +293,12 @@ export function HoldingModal({
                 <Button type="button" variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
-                <Button type="button" variant="gold" disabled={submitting} onClick={handleSubmit}>
+                <Button type="submit" variant="gold" disabled={submitting}>
                   {submitLabel}
                 </Button>
               </div>
             </DialogFooter>
-          </>
+          </form>
         )}
       </DialogContent>
     </Dialog>

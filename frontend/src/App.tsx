@@ -17,7 +17,7 @@ import { HoldingModal } from "./components/HoldingModal";
 import { HoldingsTable } from "./components/HoldingsTable";
 import { IncomeView } from "./components/IncomeView";
 import { OptionTradeModal } from "./components/OptionTradeModal";
-import { OptionTradesTable } from "./components/OptionTradesTable";
+import { OptionTradesTable, type TradesView } from "./components/OptionTradesTable";
 import { PageHeader } from "./components/PageHeader";
 import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
@@ -80,6 +80,7 @@ export default function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [rollingKey, setRollingKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("dashboard");
+  const [tradesView, setTradesView] = useState<TradesView>({ filter: "open", expanded: [] });
   const anyModalOpen = modal !== null || rollingKey !== null;
   const modalOpenRef = useRef(anyModalOpen);
 
@@ -278,6 +279,8 @@ export default function App() {
             <OptionTradesTable
               optionTrades={optionTrades}
               ibkrConnected={ibkrConnected}
+              view={tradesView}
+              onViewChange={setTradesView}
               onEdit={(clientKey) => {
                 const trade = optionTrades.find((t) => t.clientKey === clientKey);
                 if (trade) setModal({ mode: "edit", kind: "trade", trade });

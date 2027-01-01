@@ -77,6 +77,8 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         aria-label="Import from IBKR"
+        // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
+        onInteractOutside={(e) => e.preventDefault()}
         className="max-w-[640px] gap-[18px] rounded-[24px] border-[oklch(0.76_0.09_85_/_0.5)] bg-[oklch(0.21_0.008_90)] px-8 pt-[30px] pb-7 sm:max-w-[640px]"
       >
         <DialogHeader>
