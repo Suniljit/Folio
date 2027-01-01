@@ -47,7 +47,6 @@ const MORE_FIELDS = [
   "strategy",
   "buying_power",
   "buy_price",
-  "rolls_credit",
   "status",
   "close_date",
   "close_price",
@@ -185,10 +184,6 @@ function validate(form: typeof emptyForm): Record<string, string> {
   const feesError = nonNegativeNumberError(form.fees, "Fees");
   if (feesError) errors.fees = feesError;
 
-  if (form.rolls_credit.trim() !== "" && Number.isNaN(Number(form.rolls_credit))) {
-    errors.rolls_credit = "Roll credit must be a number.";
-  }
-
   if (form.status === "closed") {
     if (form.close_price.trim() === "") errors.close_price = "Close price is required.";
     const closePriceError = nonNegativeNumberError(form.close_price, "Close price");
@@ -283,7 +278,8 @@ export function OptionTradeModal({
             ? Math.round(Number(form.entry_price) * Number(form.contracts) * 10000) / 100
             : Number(form.buy_price),
         fees: form.fees.trim() === "" ? 0 : Number(form.fees),
-        rolls_credit: form.rolls_credit.trim() === "" ? 0 : Number(form.rolls_credit),
+        // Rolls are recorded now. An amount typed before that is kept as it is.
+        rolls_credit: Number(form.rolls_credit),
         last_trade_date: form.last_trade_date,
         strike: Number(form.strike),
         entry_price: Number(form.entry_price),
@@ -322,7 +318,6 @@ export function OptionTradeModal({
   };
 
   const summary = preview(form);
-  const hasTypedRollCredit = Boolean(initialValues?.rolls_credit);
   const title = mode === "edit" ? "Edit Trade" : "Add Trade";
   const submitLabel = mode === "edit" ? "Save" : "Add Trade";
   const inputClass = (field: string) =>
@@ -572,9 +567,6 @@ export function OptionTradeModal({
                     {numberField("buy_price", "Buy Price (first premium, $)", "from premium")}
                   </div>
                   <div className="modal-field-row">
-                    {/* Rolls are recorded now; only an older typed amount can be corrected. */}
-                    {hasTypedRollCredit &&
-                      numberField("rolls_credit", "Other Roll Credit (not recorded as rolls)")}
                     {selectField(
                       "status",
                       "Status",

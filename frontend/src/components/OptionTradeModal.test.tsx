@@ -257,31 +257,10 @@ describe("OptionTradeModal", () => {
       expect(onSubmit).toHaveBeenCalledWith({ ...initialValues, contracts: 200 });
     });
 
-    it("offers roll credit only to correct an amount already typed, and keeps it", async () => {
+    it("keeps a roll credit typed before rolls were recorded", async () => {
       const user = userEvent.setup();
       const onSubmit = vi.fn().mockResolvedValue(undefined);
-      const label = "Other Roll Credit (not recorded as rolls)";
-      const { rerender } = render(
-        <OptionTradeModal
-          open
-          mode="edit"
-          initialValues={initialValues}
-          onClose={vi.fn()}
-          onSubmit={onSubmit}
-        />,
-      );
-      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-
-      rerender(
-        <OptionTradeModal
-          open={false}
-          mode="edit"
-          initialValues={initialValues}
-          onClose={vi.fn()}
-          onSubmit={onSubmit}
-        />,
-      );
-      rerender(
+      render(
         <OptionTradeModal
           open
           mode="edit"
@@ -290,7 +269,7 @@ describe("OptionTradeModal", () => {
           onSubmit={onSubmit}
         />,
       );
-      expect(screen.getByLabelText(label)).toHaveValue(-40);
+      expect(screen.queryByLabelText(/roll credit/i)).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Save" }));
       expect(onSubmit).toHaveBeenCalledWith({ ...initialValues, rolls_credit: -40 });
