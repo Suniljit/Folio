@@ -1,3 +1,4 @@
+import { TickerDates } from "./TickerDates";
 import { TableCell, TableRow } from "./ui/table";
 import { flagLabel } from "../flags";
 import { fmtPct, fmtPL, fmtUSD, plClass } from "../format";
@@ -45,6 +46,7 @@ export function OptionTradeRow({ trade, finished, selected, onSelect }: OptionTr
             {trade.direction === "long" && " bought"} · {shortDate(trade.expiration_date, finished)}
           </span>
         </div>
+        {isOpen && <TickerDates ticker={trade.ticker} expiry={trade.expiration_date} />}
         {trade.flags.length > 0 && (
           <div className="trade-flags">
             {trade.flags.map((flag) => (

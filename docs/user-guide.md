@@ -89,6 +89,12 @@ Delta and theta come from IBKR, so they are blank when TWS is not running. Outsi
 
 ---
 
+## Earnings and ex-dividend dates
+
+The next earnings and ex-dividend dates show under each open option and each stock holding, and in the side panel of an open option. On an option, a date on or before expiry is highlighted. "(est.)" means the company has not confirmed the earnings date yet.
+
+The dates come from Yahoo Finance. An ex-dividend date usually appears only after the company has declared the dividend, so no date does not mean no dividend is coming. In the side panel, "none announced" means Yahoo has no upcoming date, and "n/a" means the lookup failed. Check the company's own announcement before acting on a date.
+
 ## Realised results
 
 The top of the Income tab adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
