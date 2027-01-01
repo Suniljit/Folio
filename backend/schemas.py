@@ -370,6 +370,7 @@ class OptionTradeOut(BaseModel):
     pct_pl: float | None
     total_pl: float | None
     roi: float | None
+    return_per_month: float | None
     underlying_price: float | None
     delta: float | None
     theta: float | None
@@ -516,6 +517,24 @@ class ExposureResponse(BaseModel):
     total_put_obligation: float
     total_buying_power: float
     unpriced_tickers: list[str]
+
+
+class ResultGroup(BaseModel):
+    """Finished trades added together. return_per_month is per dollar of buying power."""
+
+    label: str
+    trades: int
+    wins: int
+    assigned: int
+    pl: float
+    return_per_month: float | None
+
+
+class ResultsResponse(BaseModel):
+    total: ResultGroup
+    by_month: list[ResultGroup]
+    by_ticker: list[ResultGroup]
+    by_origin: list[ResultGroup]
 
 
 class PremiumMonth(BaseModel):

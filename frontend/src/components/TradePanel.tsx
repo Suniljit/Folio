@@ -122,6 +122,9 @@ export function TradePanel({
           ["Breakeven", fmtUSD(trade.breakeven)],
           ["Buying power", fmtUSD(trade.buying_power)],
           ["Return on buying power", fmtPct(trade.roi)],
+          ...(isOpen
+            ? []
+            : [["Return per month", fmtPct(trade.return_per_month)] as [string, string]]),
         ]}
       />
       <Rows

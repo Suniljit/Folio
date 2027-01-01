@@ -78,6 +78,8 @@ export interface OptionTrade {
   pct_pl: number | null;
   total_pl: number | null;
   roi: number | null;
+  // Finished trades only.
+  return_per_month: number | null;
   underlying_price: number | null;
   delta: number | null;
   theta: number | null;
@@ -194,4 +196,20 @@ export interface PremiumResponse {
   undated_total: number;
   totals_by_ticker: Record<string, number>;
   total: number;
+}
+
+export interface ResultGroup {
+  label: string; // "Total", YYYY-MM, ticker or origin
+  trades: number;
+  wins: number;
+  assigned: number;
+  pl: number;
+  return_per_month: number | null;
+}
+
+export interface ResultsResponse {
+  total: ResultGroup;
+  by_month: ResultGroup[];
+  by_ticker: ResultGroup[];
+  by_origin: ResultGroup[];
 }

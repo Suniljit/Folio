@@ -47,6 +47,7 @@ export function makeOptionTrade(overrides: Partial<OptionTrade> = {}): OptionTra
     pct_pl: 0.12,
     total_pl: 74.3,
     roi: 0.026,
+    return_per_month: null,
     underlying_price: 201,
     delta: -0.32,
     theta: -0.08,

@@ -87,6 +87,16 @@ Delta and theta come from IBKR, so they are blank when TWS is not running. Outsi
 
 ---
 
+## Realised results
+
+The top of the Income tab adds up your finished trades (closed, expired or assigned) by month, ticker or origin.
+
+- **Profit/loss:** the same figure as each trade's total P/L, counted in the month the trade finished.
+- **Won:** how many of those trades made money.
+- **Return per month:** profit divided by the buying power and the number of 30-day months it was tied up. A trade open for less than a day counts as one day.
+
+An assigned trade includes what you made or lost selling the shares only if that sale was recorded as a roll or typed into Other Roll Credit. Otherwise it shows the premium alone.
+
 ## Premium income by month and ticker
 
 The Income tab shows the net option premium for each month and ticker: premium received, minus buybacks, closing costs and fees, counted in the month the money moved.

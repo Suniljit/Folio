@@ -1,6 +1,7 @@
 import type {
   ExposureResponse,
   PremiumResponse,
+  ResultsResponse,
   Holding,
   HoldingsResponse,
   IbkrSettings,
@@ -178,5 +179,11 @@ export function runIbkrImport(keys: string[], origin: string): Promise<ImportRes
 export async function getPremium(): Promise<PremiumResponse> {
   const res = await fetch("/api/insights/premium");
   if (!res.ok) throw new Error(`GET /api/insights/premium failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getResults(): Promise<ResultsResponse> {
+  const res = await fetch("/api/insights/results");
+  if (!res.ok) throw new Error(`GET /api/insights/results failed: ${res.status}`);
   return res.json();
 }

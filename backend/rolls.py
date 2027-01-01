@@ -1,6 +1,7 @@
 """Money arithmetic for rolled option trades."""
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from backend.models import OptionRoll, OptionTrade
@@ -59,3 +60,28 @@ def cash_movements(trade: OptionTrade, rolls: list[OptionRoll]) -> list[CashMove
         date = trade.close_date or trade.expiration_date
         movements.append(CashMovement(date, "close", -sign * cost))
     return movements
+
+
+def finished_pl(trade: OptionTrade, rolls: list[OptionRoll]) -> float:
+    """P/L of a trade that is no longer open: all its cash, less all its fees.
+
+    The same figure as the trade's total P/L. An assigned trade only includes the
+    gain or loss on the shares if it was recorded as a roll or typed in.
+    """
+    cash = sum(m.amount - m.fees for m in cash_movements(trade, rolls))
+    return round(cash + trade.rolls_credit, 2)
+
+
+def end_date(trade: OptionTrade) -> str:
+    return trade.close_date or trade.expiration_date
+
+
+def capital_months(trade: OptionTrade) -> float | None:
+    """Buying power times the months (of 30 days) it was tied up, at least a day."""
+    try:
+        days = (date.fromisoformat(end_date(trade)) - date.fromisoformat(trade.open_date)).days
+    except ValueError:
+        return None
+    if trade.buying_power <= 0:
+        return None
+    return trade.buying_power * max(days, 1) / 30
