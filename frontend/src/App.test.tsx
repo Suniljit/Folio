@@ -114,6 +114,7 @@ describe("App", () => {
     vi.clearAllMocks();
     mockedGetHoldings.mockResolvedValue(response());
     mockedGetOptionTrades.mockResolvedValue(tradeResponse());
+    vi.mocked(api.getCompany).mockResolvedValue({ industry: "", description: "" });
   });
 
   afterEach(() => {
@@ -144,6 +145,11 @@ describe("App", () => {
     await screen.findByText("1 holding");
     await user.click(screen.getByRole("button", { name: "Stocks" }));
     await screen.findByText("Apple");
+    const microsoft = holdingRow({ id: 2, company_name: "Microsoft", ticker: "MSFT" });
+    mockedGetHoldings.mockResolvedValue({
+      ...response(),
+      holdings: [holdingRow(), microsoft],
+    });
     await user.click(screen.getByRole("button", { name: /\+ add holding/i }));
     await user.type(screen.getByPlaceholderText("e.g. Apple"), "Microsoft");
     await user.type(screen.getByPlaceholderText("AAPL"), "msft");
@@ -155,6 +161,8 @@ describe("App", () => {
     await waitFor(() => expect(mockedCreateHolding).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Holding added!")).toBeInTheDocument();
     expect(await screen.findByText("Microsoft")).toBeInTheDocument();
+    // The list is read again at once, not at the next 30s poll.
+    expect(mockedGetHoldings).toHaveBeenCalledTimes(2);
   });
 
   it("edits a holding via the Edit modal, pre-filled with its current values", async () => {
@@ -190,6 +198,7 @@ describe("App", () => {
     await screen.findByText("Apple");
     await user.click(screen.getByRole("button", { name: /edit/i }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
+    mockedGetHoldings.mockResolvedValue({ ...response(), holdings: [] });
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(mockedDeleteHolding).toHaveBeenCalledWith(1));
@@ -340,6 +349,7 @@ describe("App smoothness", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mockedGetHoldings.mockResolvedValue(response());
+    vi.mocked(api.getCompany).mockResolvedValue({ industry: "", description: "" });
     mockedGetOptionTrades.mockResolvedValue({
       option_trades: [tradeRow({ status: "closed", close_price: 1 })],
       ibkr_connected: true,

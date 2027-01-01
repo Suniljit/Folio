@@ -216,3 +216,9 @@ export interface ResultsResponse {
   by_ticker: ResultGroup[];
   by_origin: ResultGroup[];
 }
+
+export interface Company {
+  // Empty when nothing is known about the ticker.
+  industry: string;
+  description: string;
+}
