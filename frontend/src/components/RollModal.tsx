@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ValidationError } from "../api";
 import { fmtPL, fmtUSD, plClass } from "../format";
 import { localToday } from "../lib/utils";
+import { RollHelper } from "./RollHelper";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import type { OptionRollFields, OptionTrade } from "../types";
@@ -130,7 +131,7 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
         aria-label={title}
         // A stray click must not throw away what has been typed; Cancel, X and Esc still close.
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-[520px] gap-[22px] rounded-[24px] border-[var(--color-line-strong)] bg-[var(--color-surface)] px-8 pt-[30px] pb-7"
+        className="gap-[22px] sm:max-w-[600px] rounded-[24px] border-[var(--color-line-strong)] bg-[var(--color-surface)] px-8 pt-[30px] pb-7"
       >
         <form
           noValidate
@@ -165,6 +166,22 @@ export function RollModal({ trade, onClose, onSubmit }: RollModalProps) {
                   </button>
                 ))}
               </div>
+            )}
+
+            {!assigned && (
+              <RollHelper
+                trade={trade}
+                onPick={(candidate, buyback) => {
+                  setForm((f) => ({
+                    ...f,
+                    buyback_price: String(buyback),
+                    new_strike: String(candidate.strike),
+                    new_expiration: candidate.expiration_date,
+                    new_premium: String(candidate.premium),
+                  }));
+                  setFieldErrors({});
+                }}
+              />
             )}
 
             <fieldset className="modal-group">

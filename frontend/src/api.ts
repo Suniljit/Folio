@@ -8,6 +8,7 @@ import type {
   PremiumResponse,
   TickerEvents,
   ResultsResponse,
+  RollCandidates,
   Holding,
   HoldingsResponse,
   IbkrSettings,
@@ -165,6 +166,14 @@ export async function undoOptionRoll(
 ): Promise<Omit<OptionTrade, "clientKey">> {
   const res = await fetch(`/api/options-trades/${tradeId}/rolls/${rollId}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`Undo roll failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getRollCandidates(tradeId: number): Promise<RollCandidates> {
+  const res = await fetch(`/api/options-trades/${tradeId}/roll-candidates`);
+  // These carry a message written for the user.
+  if ([409, 503].includes(res.status)) throw new Error((await res.json()).detail);
+  if (!res.ok) throw new Error("Could not get strikes. Please try again.");
   return res.json();
 }
 

@@ -15,7 +15,13 @@ from backend.db import (
     update_option_trade,
 )
 from backend.flags import extrinsic_value, market_today, needs_action
-from backend.ibkr_client import OptionQuote, ensure_connected, fetch_option_quote
+from backend.ibkr_client import (
+    ChainError,
+    OptionQuote,
+    ensure_connected,
+    fetch_option_quote,
+    fetch_roll_quotes,
+)
 from backend.models import OptionRoll, OptionTrade
 from backend.prices import fetch_prices
 from backend.rolls import capital_months, roll_net, share_gain
@@ -25,6 +31,8 @@ from backend.schemas import (
     OptionTradeIn,
     OptionTradeOut,
     OptionTradesResponse,
+    RollCandidate,
+    RollCandidatesResponse,
 )
 from backend.settings import AlertSettings, load_alert_settings
 
@@ -62,6 +70,14 @@ def _leg_age_days(t: OptionTrade, rolls: list[OptionRoll], today: date) -> int |
     except ValueError:
         return None
     return (today - opened).days
+
+
+def _breakeven(
+    t: OptionTrade, strike: float, total_rolls_credit: float, total_fees: float
+) -> float:
+    """Where a sold option breaks even at expiry, counting all cash so far."""
+    cushion = (t.buy_price + total_rolls_credit - total_fees) / (100 * t.contracts)
+    return strike - cushion if t.option_type == "put" else strike + cushion
 
 
 async def _to_out(
@@ -114,8 +130,7 @@ async def _to_out(
 
     breakeven = None
     if t.direction == "short":
-        cushion = (t.buy_price + total_rolls_credit - total_fees) / (100 * t.contracts)
-        breakeven = t.strike - cushion if t.option_type == "put" else t.strike + cushion
+        breakeven = _breakeven(t, t.strike, total_rolls_credit, total_fees)
 
     strike_distance = None
     if quote.underlying_price is not None:
@@ -262,6 +277,54 @@ def _open_trade(trade_id: int) -> OptionTrade:
 def _invalid(field: str, message: str) -> HTTPException:
     # Same shape as Pydantic's 422s, so the form can show it beside the field.
     return HTTPException(status_code=422, detail=[{"loc": ["body", field], "msg": message}])
+
+
+@router.get("/{trade_id}/roll-candidates", response_model=RollCandidatesResponse)
+async def read_roll_candidates(trade_id: int) -> RollCandidatesResponse:
+    """Later strikes for a sold option, with what each would bring in. Saves nothing."""
+    trade = _open_trade(trade_id)
+    if trade.direction != "short":
+        raise HTTPException(status_code=409, detail="Only a sold option can be rolled")
+    today = market_today()
+    if date.fromisoformat(trade.expiration_date) < today:
+        raise HTTPException(status_code=409, detail="This option has already expired.")
+    try:
+        quotes = await fetch_roll_quotes(
+            trade.ticker, trade.expiration_date, trade.strike, trade.option_type, today
+        )
+    except ChainError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    buyback = quotes.current.price
+    if buyback is None:
+        raise HTTPException(
+            status_code=503, detail="TWS has no price for the option you hold right now."
+        )
+
+    rolls = get_option_rolls(trade_id)
+    credit = trade.rolls_credit + sum(roll_net(r) for r in rolls)
+    fees = trade.fees + sum(r.fees for r in rolls)
+    candidates = []
+    for expiration, strike, quote in quotes.candidates:
+        if quote.price is None:
+            continue
+        net = round((quote.price - buyback) * 100 * trade.contracts, 2)
+        candidates.append(
+            RollCandidate(
+                expiration_date=expiration,
+                strike=strike,
+                premium=quote.price,
+                live=quote.live,
+                delta=quote.delta,
+                net_credit=net,
+                breakeven=_breakeven(trade, strike, credit + net, fees),
+                days_later=(
+                    date.fromisoformat(expiration) - date.fromisoformat(trade.expiration_date)
+                ).days,
+            )
+        )
+    return RollCandidatesResponse(
+        buyback_price=buyback, buyback_live=quotes.current.live, candidates=candidates
+    )
 
 
 @router.post("/{trade_id}/rolls", response_model=OptionTradeOut, status_code=201)
