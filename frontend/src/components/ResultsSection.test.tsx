@@ -27,6 +27,7 @@ describe("ResultsSection", () => {
       by_month: [group("2026-11", 300)],
       by_ticker: [group("NVDA", 300)],
       by_origin: [group("Adam", 300)],
+      by_delta: [],
     });
     const user = userEvent.setup();
     render(<ResultsSection />);

@@ -27,6 +27,8 @@ const emptyForm = {
   close_date: "",
   close_price: "",
   share_sale_price: "",
+  notes: "",
+  entry_delta: "",
 };
 
 const ORIGINS = ["Sunil", "Adam", "Bang"];
@@ -51,6 +53,7 @@ const MORE_FIELDS = [
   "close_date",
   "close_price",
   "share_sale_price",
+  "entry_delta",
 ];
 
 // A short option ties up the shares it may have to buy or deliver; a long one, its cost.
@@ -123,6 +126,8 @@ function toForm(values: OptionTradeFields): typeof emptyForm {
     close_date: values.close_date,
     close_price: values.close_price === null ? "" : String(values.close_price),
     share_sale_price: values.share_sale_price === null ? "" : String(values.share_sale_price),
+    notes: values.notes,
+    entry_delta: values.entry_delta === null ? "" : String(values.entry_delta),
   };
 }
 
@@ -189,6 +194,8 @@ function validate(form: typeof emptyForm): Record<string, string> {
     const closePriceError = nonNegativeNumberError(form.close_price, "Close price");
     if (closePriceError) errors.close_price = closePriceError;
   }
+  if (form.entry_delta.trim() !== "" && !(Math.abs(Number(form.entry_delta)) <= 1))
+    errors.entry_delta = "Delta must be between 0 and 1.";
   const saleError = nonNegativeNumberError(form.share_sale_price, "Share sale price");
   if (saleError) errors.share_sale_price = saleError;
   if (form.status !== "open" && form.close_date && form.close_date < form.open_date) {
@@ -291,6 +298,8 @@ export function OptionTradeModal({
           soldPutAssigned(form) && form.share_sale_price.trim() !== ""
             ? Number(form.share_sale_price)
             : null,
+        notes: form.notes.trim(),
+        entry_delta: form.entry_delta.trim() === "" ? null : Math.abs(Number(form.entry_delta)),
       });
       setForm(emptyForm);
       setFieldErrors({});
@@ -548,6 +557,21 @@ export function OptionTradeModal({
                 <NewTradeContext ticker={form.ticker} expiry={form.expiration_date} />
               )}
 
+              <div className="modal-field">
+                <label className="modal-field-label" htmlFor="trade-notes">
+                  Why this trade (optional)
+                </label>
+                <textarea
+                  id="trade-notes"
+                  rows={2}
+                  maxLength={2000}
+                  className={inputClass("notes")}
+                  value={form.notes}
+                  onChange={(e) => setField("notes", e.target.value)}
+                />
+                {fieldError("notes")}
+              </div>
+
               <details
                 className="modal-more"
                 open={moreOpen || MORE_FIELDS.some((field) => fieldErrors[field])}
@@ -565,6 +589,11 @@ export function OptionTradeModal({
                   </div>
                   <div className="modal-field-row">
                     {numberField("buy_price", "Buy Price (first premium, $)", "from premium")}
+                    {numberField(
+                      "entry_delta",
+                      "Delta at entry",
+                      mode === "add" ? "from TWS" : "0.00",
+                    )}
                   </div>
                   <div className="modal-field-row">
                     {selectField(

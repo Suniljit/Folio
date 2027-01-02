@@ -125,6 +125,10 @@ export function TradePanel({
         rows={[
           ["Stock price", fmtUSD(trade.underlying_price)],
           ["Delta", trade.delta === null ? "n/a" : Math.abs(trade.delta).toFixed(2)],
+          [
+            "Delta at entry",
+            trade.entry_delta === null ? "not recorded" : trade.entry_delta.toFixed(2),
+          ],
           ["Theta per day (position)", fmtPL(positionTheta(trade))],
           ["Time value left (per share)", fmtUSD(trade.extrinsic_value)],
           ["Breakeven", fmtUSD(trade.breakeven)],
@@ -141,6 +145,12 @@ export function TradePanel({
             : [["Return per month", fmtPct(trade.return_per_month)] as [string, string]]),
         ]}
       />
+      {trade.notes && (
+        <section className="panel-section">
+          <h3>Why this trade</h3>
+          <p className="text-sm break-words whitespace-pre-wrap">{trade.notes}</p>
+        </section>
+      )}
       <Rows
         title="History"
         rows={[

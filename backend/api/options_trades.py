@@ -179,6 +179,8 @@ async def _to_out(
         close_date=t.close_date,
         close_price=t.close_price,
         share_sale_price=t.share_sale_price,
+        notes=t.notes,
+        entry_delta=t.entry_delta,
         entry_value=entry_value,
         remaining_dte=remaining_dte,
         current_price=current_price,
@@ -234,7 +236,19 @@ def _to_model(payload: OptionTradeIn) -> OptionTrade:
         close_date=payload.close_date,
         close_price=payload.close_price,
         share_sale_price=payload.share_sale_price,
+        notes=payload.notes,
+        entry_delta=payload.entry_delta,
     )
+
+
+async def _delta_now(t: OptionTrade) -> float | None:
+    """The delta to record for a trade being added on the day it was made."""
+    # Ahead of New York, the local date of a fill can already be the next day.
+    days = (date.fromisoformat(t.open_date) - market_today()).days
+    if t.status != "open" or days not in (0, 1):
+        return None
+    quote = await _cached_option_quote(t.ticker, t.expiration_date, t.strike, t.option_type)
+    return None if quote.delta is None else round(min(abs(quote.delta), 1.0), 4)
 
 
 @router.get("", response_model=OptionTradesResponse)
@@ -244,7 +258,10 @@ async def read_option_trades() -> OptionTradesResponse:
 
 @router.post("", response_model=OptionTradeOut, status_code=201)
 async def create_option_trade_endpoint(payload: OptionTradeIn) -> OptionTradeOut:
-    row = create_option_trade(_to_model(payload))
+    trade = _to_model(payload)
+    if trade.entry_delta is None:
+        trade.entry_delta = await _delta_now(trade)
+    row = create_option_trade(trade)
     _price_cache.clear()
     return await _to_out(row, get_option_rolls(row.id))
 

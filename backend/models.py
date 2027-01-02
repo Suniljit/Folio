@@ -38,6 +38,10 @@ class OptionTrade(SQLModel, table=True):
     close_price: Optional[float] = Field(default=None)
     # Per share, for a sold put that was assigned: what the shares were sold for.
     share_sale_price: Optional[float] = Field(default=None)
+    # Why the trade was taken, in the trader's words.
+    notes: str = Field(default="")
+    # Size of the delta when the trade was first opened, 0 to 1. Rolls leave it.
+    entry_delta: Optional[float] = Field(default=None)
 
 
 class OptionRoll(SQLModel, table=True):

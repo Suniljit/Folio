@@ -43,6 +43,10 @@ Folio starts dark. The sun or moon button in the top bar switches, and the choic
 
 Under the New trade form, Folio shows what you collect, the cash it secures, your breakeven and, for a sold option, the premium as a return per month. Once you type a ticker it also says what you already have in it, and warns when earnings fall on or before the expiry you entered.
 
+## Notes and delta at entry
+
+**Why this trade** on the trade form is your own note; it shows in the trade's panel. **Delta at entry** (under More details) is the size of the delta when you sold, such as 0.25. Leave it blank when you add a trade dated today and Folio takes the current delta from TWS; that is close to your fill only if you add it soon after. Trades imported from IBKR, and older ones, have none until you type it in. A roll does not change it. On the Income tab, **By delta at entry** shows how finished trades did at each level.
+
 ## Closing an option
 
 Click a position to open its panel.

@@ -174,6 +174,9 @@ def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> Op
         share_sale_price=c.share_sale_price
         if c.share_sale_price is not None or existing is None or c.status != "assigned"
         else existing.share_sale_price,
+        # Typed in Folio only, so an update must not blank them.
+        notes=existing.notes if existing else "",
+        entry_delta=existing.entry_delta if existing else None,
     )
 
 

@@ -193,6 +193,23 @@ def _running_profit(rows: list[tuple[OptionTrade, float]]) -> list[ProfitPoint]:
     return points
 
 
+# Upper bound of each band of delta at entry, with its name.
+_DELTA_BANDS = [(0.20, "Under 0.20"), (0.30, "0.20 to 0.29"), (0.40, "0.30 to 0.39")]
+_DELTA_ORDER = [name for _, name in _DELTA_BANDS] + [
+    "0.40 and over",
+    "Not recorded",
+    "Bought options",
+]
+
+
+def _delta_band(trade: OptionTrade) -> str:
+    if trade.direction != "short":
+        return "Bought options"
+    if trade.entry_delta is None:
+        return "Not recorded"
+    return next((name for top, name in _DELTA_BANDS if trade.entry_delta < top), "0.40 and over")
+
+
 def _average(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 2) if values else None
 
@@ -232,4 +249,5 @@ def read_results() -> ResultsResponse:
         by_month=sorted(grouped(lambda t: end_date(t)[:7]), key=lambda g: g.label, reverse=True),
         by_ticker=sorted(grouped(lambda t: t.ticker.upper()), key=lambda g: (-g.pl, g.label)),
         by_origin=sorted(grouped(lambda t: t.origin), key=lambda g: (-g.pl, g.label)),
+        by_delta=sorted(grouped(_delta_band), key=lambda g: _DELTA_ORDER.index(g.label)),
     )
