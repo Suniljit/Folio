@@ -101,6 +101,16 @@ def save_alert_settings(settings: AlertSettings) -> None:
     _write({"alerts": asdict(settings)})
 
 
+def load_import_start() -> str:
+    """The date the last import read from; empty before the first one."""
+    value = _read().get("ibkr_import_from")
+    return value if isinstance(value, str) else ""
+
+
+def save_import_start(value: str) -> None:
+    _write({"ibkr_import_from": value})
+
+
 def get_flex_token() -> str | None:
     try:
         return keyring.get_password(_KEYRING_SERVICE, _KEYRING_USER)

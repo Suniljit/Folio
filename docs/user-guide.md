@@ -33,6 +33,14 @@ Click **Edit** on its row. The form also shows the holding's total cost. Change 
 
 ---
 
+## Purchase history
+
+Below your holdings on the **Stocks** tab: what you bought and sold, when, at what price, the fees, and the amount paid or received. Click **+ Add a buy or sale** to type one in, or **Edit** to change or delete one. It is a record only and does not change your holdings.
+
+## Syncing with IBKR
+
+**Sync with IBKR**, on the Stocks and Options tabs, brings in your option trades, the shares you hold and your share buys and sales. See [IBKR setup](ibkr-tws-setup.md#syncing).
+
 ## Light and dark
 
 Folio starts dark. The sun or moon button in the top bar switches, and the choice is remembered.
@@ -185,5 +193,5 @@ Prices are the last traded price, which is the prior session's close when the ma
 **Single currency only.**
 All values are displayed in USD. International tickers (e.g. `CBA.AX`) return prices in their native currency without conversion. Mixing currencies will produce incorrect totals.
 
-**Stocks have no trade history.**
-The Stocks tab tracks current holdings only.
+**Purchase history does not change holdings.**
+Entries you type there are a record only.

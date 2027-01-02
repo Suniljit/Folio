@@ -6,7 +6,7 @@ import pytest
 
 from backend.api.ibkr_import import _to_trade
 from backend.ibkr_client import OptionQuote
-from backend.ibkr_flex import FlexError, parse_statement
+from backend.ibkr_flex import FlexError, Statement, parse_statement
 from backend.ibkr_import import ImportedTrade, Roll
 from tests.test_ibkr_import import option, stock
 
@@ -32,8 +32,8 @@ def ready(client):
 
 def preview(client, *rows):
     xml = f"<FlexQueryResponse><Trades>{''.join(rows)}</Trades></FlexQueryResponse>"
-    fetched = AsyncMock(return_value=parse_statement(xml))
-    with patch("backend.ibkr_flex.fetch_executions", new=fetched):
+    fetched = AsyncMock(return_value=Statement(parse_statement(xml), None))
+    with patch("backend.ibkr_flex.fetch_statement", new=fetched):
         response = client.post("/api/import/ibkr/preview", json={"start_date": "2026-01-01"})
     assert response.status_code == 200, response.text
     return response.json()["trades"]
@@ -41,7 +41,8 @@ def preview(client, *rows):
 
 def run(client, candidates):
     keys = [c["key"] for c in candidates]
-    return client.post("/api/import/ibkr", json={"keys": keys, "origin": "Adam"}).json()
+    result = client.post("/api/import/ibkr", json={"keys": keys, "origin": "Adam"}).json()
+    return {name: result[name] for name in ("created", "updated")}
 
 
 def trades(client):
@@ -147,7 +148,7 @@ def test_preview_needs_token_and_query_id(client):
 
 def test_ibkr_errors_are_passed_on(ready):
     failing = AsyncMock(side_effect=FlexError("The Flex token has expired."))
-    with patch("backend.ibkr_flex.fetch_executions", new=failing):
+    with patch("backend.ibkr_flex.fetch_statement", new=failing):
         response = ready.post("/api/import/ibkr/preview", json={"start_date": "2026-01-01"})
 
     assert response.status_code == 502

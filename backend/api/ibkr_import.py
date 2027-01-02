@@ -1,4 +1,4 @@
-"""Import option trades from IBKR: preview what was fetched, then save the chosen ones."""
+"""Import trades and shares from IBKR: preview what was fetched, then save the chosen ones."""
 
 import hashlib
 import sqlite3
@@ -8,21 +8,27 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException
 
 from backend import backup, db, ibkr_flex, settings
+from backend.api import holdings as holdings_api
 from backend.api import options_trades
 from backend.ibkr_import import ImportedTrade, build_trades
+from backend.ibkr_stocks import holding_changes, new_transactions, to_holding
 from backend.models import OptionRoll, OptionTrade
 from backend.schemas import (
+    HoldingCandidate,
     ImportCandidate,
     ImportIn,
     ImportOut,
     ImportPreview,
     ImportPreviewIn,
+    StockCandidate,
 )
 
 router = APIRouter(prefix="/api/import/ibkr", tags=["import"])
 
 # The last preview, so that what gets saved is exactly what was shown.
 _preview: dict[str, ImportedTrade] = {}
+_statement: ibkr_flex.Statement | None = None
+_start = ""
 
 _STRATEGIES = {
     ("short", "put"): "CSP",
@@ -90,6 +96,36 @@ def _looks_entered_by_hand(c: ImportedTrade, existing: list[OptionTrade]) -> boo
     )
 
 
+def _default_start(today: date) -> date:
+    """Where the last import read from, and no later than the opening of any
+    imported trade that can still change."""
+    stored = settings.load_import_start()
+    start = date.fromisoformat(stored) if stored else date(today.year - 1, 1, 1)
+    imported = db.get_ibkr_imports()
+    for t in db.get_option_trades():
+        unfinished = t.status == "open" or (t.status == "assigned" and t.share_sale_price is None)
+        if t.id in imported and unfinished and t.open_date:
+            start = min(start, date.fromisoformat(t.open_date))
+    return max(start, date(today.year - 4, 1, 1))
+
+
+def _holding_candidates(
+    positions: list[ibkr_flex.Position],
+) -> tuple[list[HoldingCandidate], list[str]]:
+    changes, warnings = holding_changes(positions, db.get_holdings())
+    return [
+        HoldingCandidate(
+            ticker=c.ticker,
+            action=c.action,
+            shares=c.position.quantity if c.position else None,
+            avg_price=round(c.position.cost_price, 4) if c.position else None,
+            current_shares=c.existing.shares_owned if c.existing else None,
+            current_avg_price=c.existing.avg_price if c.existing else None,
+        )
+        for c in changes
+    ], warnings
+
+
 @router.post("/preview", response_model=ImportPreview)
 async def preview_import(payload: ImportPreviewIn) -> ImportPreview:
     config = settings.load_ibkr_settings()
@@ -100,14 +136,16 @@ async def preview_import(payload: ImportPreviewIn) -> ImportPreview:
     if not token or not config.flex_query_id:
         raise HTTPException(status_code=409, detail="Save your Flex token and query ID first.")
 
+    global _statement, _start
     # Flex statements are a day behind.
-    end = datetime.now(ZoneInfo("America/New_York")).date() - timedelta(days=1)
-    start = date.fromisoformat(payload.start_date)
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    end = today - timedelta(days=1)
+    start = date.fromisoformat(payload.start_date) if payload.start_date else _default_start(today)
     if start > end:
         raise HTTPException(status_code=409, detail="IBKR only has trades up to yesterday.")
     try:
-        executions = await ibkr_flex.fetch_executions(token, config.flex_query_id, start, end)
-        trades, warnings = build_trades(executions)
+        statement = await ibkr_flex.fetch_statement(token, config.flex_query_id, start, end)
+        trades, warnings = build_trades(statement.executions)
     except ibkr_flex.FlexError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -137,7 +175,30 @@ async def preview_import(payload: ImportPreviewIn) -> ImportPreview:
                 roll_count=len(trade.rolls),
             )
         )
-    return ImportPreview(trades=candidates, warnings=warnings, end_date=end.isoformat())
+    _statement, _start = statement, start.isoformat()
+
+    holdings: list[HoldingCandidate] = []
+    if statement.positions is None:
+        warnings.append(
+            "Add the Open Positions section to your Flex query to import the shares you hold."
+        )
+    else:
+        holdings, holding_warnings = _holding_candidates(statement.positions)
+        warnings += holding_warnings
+
+    return ImportPreview(
+        trades=candidates,
+        holdings=holdings,
+        stock_transactions=[
+            StockCandidate(**row.model_dump(), possible_duplicate=duplicate)
+            for row, duplicate in new_transactions(
+                statement.executions, db.get_stock_transactions()
+            )
+        ],
+        warnings=warnings,
+        start_date=start.isoformat(),
+        end_date=end.isoformat(),
+    )
 
 
 def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> OptionTrade:
@@ -179,7 +240,7 @@ def _to_trade(c: ImportedTrade, origin: str, existing: OptionTrade | None) -> Op
 
 @router.post("", response_model=ImportOut)
 def run_import(payload: ImportIn) -> ImportOut:
-    if any(key not in _preview for key in payload.keys):
+    if _statement is None or any(key not in _preview for key in payload.keys):
         raise HTTPException(status_code=409, detail="This list is out of date. Fetch it again.")
     # Matched again, so pressing Import twice cannot add anything twice.
     actions = _match(list(_preview.values()))
@@ -192,13 +253,37 @@ def run_import(payload: ImportIn) -> ImportOut:
             continue
         candidate = _preview[key]
         trade = _to_trade(
-            candidate, payload.origin, existing[trade_id] if trade_id is not None else None
+            candidate,
+            payload.origins.get(key, payload.origin),
+            existing[trade_id] if trade_id is not None else None,
         )
         rolls = [OptionRoll(**vars(r), trade_id=0) for r in candidate.rolls]
         items.append((trade_id, trade, rolls, candidate.execution_ids))
         created += action == "new"
         updated += action == "update"
-    if items:
+    # Compared again with what is saved now, like the trades above.
+    holdings, removed = [], []
+    if payload.holdings and _statement.positions is not None:
+        changes, _ = holding_changes(_statement.positions, db.get_holdings())
+        for change in changes:
+            if change.ticker not in payload.holdings:
+                continue
+            if change.action in ("new", "update"):
+                holdings.append(to_holding(change))
+            elif change.action == "remove":
+                assert change.existing is not None and change.existing.id is not None
+                removed.append(change.existing.id)
+    history = []
+    if payload.history:
+        recorded = db.get_stock_transactions()
+        history = [
+            row
+            for row, duplicate in new_transactions(_statement.executions, recorded)
+            if not duplicate
+        ]
+    changed = len(holdings) + len(removed)
+
+    if items or changed or history:
         # An import can replace saved trades, so it goes ahead only with a copy in hand.
         try:
             backup.back_up()
@@ -206,6 +291,8 @@ def run_import(payload: ImportIn) -> ImportOut:
             raise HTTPException(
                 status_code=503, detail="Could not back up your data, so nothing was imported."
             ) from exc
-    db.save_ibkr_import(items)
+    db.save_ibkr_import(items, holdings, removed, history)
+    settings.save_import_start(_start)
     options_trades._price_cache.clear()
-    return ImportOut(created=created, updated=updated)
+    holdings_api._price_cache.clear()
+    return ImportOut(created=created, updated=updated, holdings=changed, history=len(history))

@@ -74,3 +74,20 @@ class IbkrImport(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     trade_id: int = Field(index=True)
     execution_id: str
+
+
+class StockTransaction(SQLModel, table=True):
+    """One purchase or sale of shares. A record only: holdings are kept separately."""
+
+    __tablename__ = "stock_transactions"  # type: ignore[assignment]
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    ticker: str
+    date: str
+    side: str  # "buy" or "sell"
+    shares: float
+    price: float  # per share
+    fees: float = Field(default=0.0)
+    note: str = Field(default="")  # "Assigned" or "Exercised"
+    # Set when it came from IBKR, so that it is only imported once.
+    execution_id: Optional[str] = Field(default=None, index=True, unique=True)

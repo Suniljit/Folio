@@ -208,15 +208,63 @@ export interface ImportCandidate {
   roll_count: number;
 }
 
+export interface HoldingCandidate {
+  ticker: string;
+  action: "new" | "update" | "unchanged" | "remove" | "review";
+  shares: number | null;
+  avg_price: number | null;
+  current_shares: number | null;
+  current_avg_price: number | null;
+}
+
+export interface StockTransactionFields {
+  ticker: string;
+  date: string;
+  side: "buy" | "sell";
+  shares: number;
+  price: number;
+  fees: number;
+}
+
+export interface StockTransaction extends StockTransactionFields {
+  id: number;
+  note: string;
+  imported: boolean;
+  /** Paid for a buy or received for a sale, fees included. */
+  amount: number;
+}
+
+export interface StockCandidate {
+  ticker: string;
+  date: string;
+  side: "buy" | "sell";
+  shares: number;
+  price: number;
+  possible_duplicate: boolean;
+}
+
 export interface ImportPreview {
   trades: ImportCandidate[];
+  holdings: HoldingCandidate[];
+  stock_transactions: StockCandidate[];
   warnings: string[];
+  start_date: string;
   end_date: string;
+}
+
+export interface ImportSelection {
+  keys: string[];
+  origin: string;
+  origins: Record<string, string>;
+  holdings: string[];
+  history: boolean;
 }
 
 export interface ImportResult {
   created: number;
   updated: number;
+  holdings: number;
+  history: number;
 }
 
 export interface TickerExposure {

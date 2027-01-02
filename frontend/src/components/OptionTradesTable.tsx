@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { IbkrWarning } from "./IbkrWarning";
 import { ImportDialog } from "./ImportDialog";
+import { importSummary } from "../format";
 import { OptionsSummary } from "./OptionsSummary";
 import { OptionTradeRow } from "./OptionTradeRow";
 import { TradePanel, type TradeActions } from "./TradePanel";
@@ -113,7 +114,7 @@ export function OptionTradesTable({
             </button>
           ))}
           <button type="button" className="trade-filter ml-auto" onClick={() => setImporting(true)}>
-            Import from IBKR
+            Sync with IBKR
           </button>
         </div>
         <div className="trades-panel">
@@ -172,9 +173,9 @@ export function OptionTradesTable({
       {importing && (
         <ImportDialog
           onClose={() => setImporting(false)}
-          onImported={({ created, updated }) => {
+          onImported={(result) => {
             setImporting(false);
-            toast(`${created} added, ${updated} updated`);
+            toast(importSummary(result));
             onImported();
           }}
         />

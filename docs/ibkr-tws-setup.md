@@ -53,25 +53,42 @@ The values are saved in `settings.json` next to `portfolio.db`. The `FOLIO_IBKR_
 
 ---
 
-# Importing trades (Flex Web Service)
+# Syncing trades and shares (Flex Web Service)
 
-Import reads your history through IBKR's Flex Web Service. TWS does not need to be running.
+Sync reads your history through IBKR's Flex Web Service. TWS does not need to be running.
 
 ## One-time setup
 
 1. In Client Portal, open **Performance & Reports → Flex Queries**.
-2. Create an **Activity Flex Query**. Add the **Trades** section at the **Execution** level, select all its fields, set the format to **XML** and the date format to **yyyyMMdd**. Note the **Query ID**.
+2. Create an **Activity Flex Query**. Add the **Trades** section at the **Execution** level, select all its fields, add the **Open Positions** section at the **Summary** level with all its fields, set the format to **XML** and the date format to **yyyyMMdd**. Note the **Query ID**.
 3. On the same page, open **Flex Web Service Configuration**, turn it on and generate a token. The default expiry is short (6 hours), so pick a longer one. Generating a new token cancels the old one.
 4. Enter the token and query ID in Folio's **Settings** tab. The token is stored in the macOS Keychain.
 
-## Importing
+## Syncing
 
-On the Options tab, click **Import from IBKR**, choose the start date and origin, and **Fetch trades**. Nothing is saved until you click **Import**.
+Click **Sync with IBKR** on the Options or Stocks tab. Folio asks IBKR straight away and lists what is new. Nothing is saved until you click **Import**. A copy of your data is saved first.
 
 - Trades are available up to yesterday, and back to 1 January four years ago at most. Each request covers up to 365 days, so Folio asks once per year of history.
+- The first sync starts on 1 January of last year. Later syncs start from the same date as the last one, and no later than the opening of any imported trade that is still open. To go further back, change **Trades from** and click **Fetch trades**.
 - Start early enough to include the opening of every position, otherwise its closing trade is left out and listed as a warning.
+
+### Option trades
+
+- Each new trade has its own **Origin**. The choice at the top sets all of them.
 - A buyback and a new sale of the same kind and size on the same day become one rolled trade. An assigned put whose shares are sold on the day the next put is sold becomes an assigned roll.
 - Buying power is filled in as strike × 100 × contracts, and strategy from the type and direction. Edit them afterwards if needed.
-- Importing again adds only what is new. Updating an imported trade keeps its origin, strategy and buying power but replaces its prices, fees, rolls and roll credit.
+- Syncing again adds only what is new. Updating an imported trade keeps its origin, strategy and buying power but replaces its prices, fees, rolls and roll credit.
 - Rows marked "May already be in Folio" match a trade you typed in, and are left unticked.
-- Only USD options on 100 shares are imported. Stock holdings are not imported.
+- Only USD options on 100 shares are imported.
+
+### Shares you hold
+
+- Comes from **Open Positions**. A new ticker is added; a changed one has its shares and average price replaced. IBKR's average price already includes commissions, so fees are set to 0. The company name you typed is kept.
+- A holding that IBKR does not have is listed unticked. Tick it to remove it from Folio.
+- A ticker with more than one row in Folio is left alone.
+- IBKR lowers the cost of shares from an assigned put by the premium received. Folio also counts that premium in the option's P/L, so while you hold those shares the two screens both include it.
+- Only USD shares you own (not sold short) with tickers of 1 to 5 letters are imported.
+
+### Share buys and sales
+
+Every purchase and sale of shares, including assignments, is added to **Purchase history** on the Stocks tab, once. It is a record only and does not change your holdings. An entry you typed for the same ticker, day and direction stops that day's IBKR entries from being added.

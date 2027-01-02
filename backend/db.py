@@ -3,9 +3,9 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlmodel import Session, create_engine, select
+from sqlmodel import Session, col, create_engine, select
 
-from backend.models import Holding, IbkrImport, OptionRoll, OptionTrade
+from backend.models import Holding, IbkrImport, OptionRoll, OptionTrade, StockTransaction
 
 _data_dir = os.environ.get("FOLIO_DATA_DIR")
 DB_PATH = (
@@ -171,11 +171,66 @@ def get_ibkr_imports() -> dict[int, set[str]]:
     return imports
 
 
+def get_stock_transactions() -> list[StockTransaction]:
+    """Newest first."""
+    query = select(StockTransaction).order_by(
+        col(StockTransaction.date).desc(), col(StockTransaction.id).desc()
+    )
+    with Session(engine) as session:
+        return list(session.exec(query).all())
+
+
+def create_stock_transaction(row: StockTransaction) -> StockTransaction:
+    with Session(engine) as session:
+        row.id = None
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row
+
+
+def update_stock_transaction(row_id: int, row: StockTransaction) -> StockTransaction | None:
+    with Session(engine) as session:
+        existing = session.get(StockTransaction, row_id)
+        if existing is None:
+            return None
+        # Where it came from stays, so that an edited row is not imported twice.
+        for name in ("ticker", "date", "side", "shares", "price", "fees"):
+            setattr(existing, name, getattr(row, name))
+        session.add(existing)
+        session.commit()
+        session.refresh(existing)
+        return existing
+
+
+def delete_stock_transaction(row_id: int) -> bool:
+    with Session(engine) as session:
+        existing = session.get(StockTransaction, row_id)
+        if existing is None:
+            return False
+        session.delete(existing)
+        session.commit()
+        return True
+
+
 def save_ibkr_import(
     items: list[tuple[int | None, OptionTrade, list[OptionRoll], set[str]]],
+    holdings: list[Holding] | None = None,
+    removed_holdings: list[int] | None = None,
+    stock_transactions: list[StockTransaction] | None = None,
 ) -> None:
-    """Create or replace trades with their rolls, all or nothing."""
+    """Save everything ticked in one import, all or nothing.
+
+    Trades are created or replaced with their rolls, holdings are created or
+    replaced (by id) or removed, and share purchases and sales are added.
+    """
     with Session(engine) as session:
+        for holding in holdings or []:
+            session.merge(holding)
+        for holding_id in removed_holdings or []:
+            if existing := session.get(Holding, holding_id):
+                session.delete(existing)
+        session.add_all(stock_transactions or [])
         for trade_id, trade, rolls, execution_ids in items:
             trade.id = trade_id
             saved = session.merge(trade)
