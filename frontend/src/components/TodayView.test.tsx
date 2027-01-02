@@ -15,7 +15,15 @@ function dayFromNow(days: number): string {
 function renderToday(props: Partial<ComponentProps<typeof TodayView>> = {}) {
   render(
     <TodayView
-      totals={{ market_value: 0, total_cost: 0, unrealized_pl: 0, unpriced_count: 0 }}
+      totals={{
+        market_value: 0,
+        total_cost: 0,
+        unrealized_pl: 0,
+        unpriced_count: 0,
+        day_change: 0,
+        day_change_pct: null,
+        day_unknown_count: 0,
+      }}
       holdings={[]}
       optionTrades={[makeOptionTrade()]}
       ibkrConnected

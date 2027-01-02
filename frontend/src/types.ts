@@ -11,6 +11,10 @@ export interface Holding {
   market_value: number | null;
   unrealized_pl: number | null;
   unrealized_pct: number | null;
+  // Since the previous close: per share, as a fraction, and on all the shares.
+  day_change: number | null;
+  day_change_pct: number | null;
+  day_value_change: number | null;
 }
 
 export interface Totals {
@@ -19,6 +23,10 @@ export interface Totals {
   total_cost: number;
   unrealized_pl: number | null;
   unpriced_count: number;
+  day_change: number | null;
+  day_change_pct: number | null;
+  // Holdings left out of the day's change.
+  day_unknown_count: number;
 }
 
 export interface HoldingsResponse {
@@ -207,6 +215,18 @@ export interface ExposureResponse {
   total_put_obligation: number;
   total_buying_power: number;
   unpriced_tickers: string[];
+}
+
+export interface IndustryExposure {
+  // Empty when no industry is known.
+  industry: string;
+  tickers: string[];
+  exposure: number | null;
+  share_of_total: number | null;
+}
+
+export interface IndustryResponse {
+  industries: IndustryExposure[];
 }
 
 export interface PremiumMonth {

@@ -60,6 +60,12 @@ function withOptionTradeClientKeys(response: OptionTradesResponse): OptionTrade[
 function computeTotals(holdings: Holding[]): Totals {
   const priced = holdings.filter((h) => h.market_value !== null);
   const nothingPriced = holdings.length > 0 && priced.length === 0;
+  const moved = holdings.filter((h) => h.day_value_change !== null);
+  const dayChange = moved.reduce((sum, h) => sum + (h.day_value_change ?? 0), 0);
+  const previousValue = moved.reduce(
+    (sum, h) => sum + (h.market_value ?? 0) - (h.day_value_change ?? 0),
+    0,
+  );
   return {
     market_value: nothingPriced ? null : priced.reduce((sum, h) => sum + (h.market_value ?? 0), 0),
     total_cost: holdings.reduce((sum, h) => sum + h.total_cost, 0),
@@ -67,6 +73,9 @@ function computeTotals(holdings: Holding[]): Totals {
       ? null
       : priced.reduce((sum, h) => sum + (h.unrealized_pl ?? 0), 0),
     unpriced_count: holdings.length - priced.length,
+    day_change: holdings.length > 0 && moved.length === 0 ? null : dayChange,
+    day_change_pct: previousValue > 0 ? dayChange / previousValue : null,
+    day_unknown_count: holdings.length - moved.length,
   };
 }
 
@@ -77,6 +86,9 @@ export default function App() {
     total_cost: 0,
     unrealized_pl: 0,
     unpriced_count: 0,
+    day_change: 0,
+    day_change_pct: null,
+    day_unknown_count: 0,
   });
   const [storedTrades, setOptionTrades] = useState<OptionTrade[]>([]);
   const [ibkrConnected, setIbkrConnected] = useState(true);

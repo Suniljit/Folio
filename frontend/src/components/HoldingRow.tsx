@@ -50,6 +50,15 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
         <TableCell className={number}>{holding.shares_owned}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.avg_price)}</TableCell>
         <TableCell className={number}>{fmtUSD(holding.current_price)}</TableCell>
+        <TableCell className={`${number} ${plClass(holding.day_change)}`}>
+          {fmtPL(holding.day_change)}
+          {holding.day_change_pct !== null && (
+            <span className="block text-xs">{fmtPct(holding.day_change_pct)}</span>
+          )}
+        </TableCell>
+        <TableCell className={`${number} ${plClass(holding.day_value_change)}`}>
+          {fmtPL(holding.day_value_change)}
+        </TableCell>
         <TableCell className={number}>{fmtUSD(holding.market_value)}</TableCell>
         <TableCell className={number}>
           {share === null ? "n/a" : `${Math.round(share * 100)}%`}
@@ -74,7 +83,7 @@ export function HoldingRow({ holding, share, onEdit }: HoldingRowProps) {
       {about && (
         <TableRow className="border-b-[var(--row-separator)] hover:bg-transparent">
           {/* max-w-0 stops a long description from widening the table. */}
-          <TableCell colSpan={9} className="max-w-0 px-4 pt-0 pb-2 whitespace-normal">
+          <TableCell colSpan={11} className="max-w-0 px-4 pt-0 pb-2 whitespace-normal">
             <button
               type="button"
               className="company-about"

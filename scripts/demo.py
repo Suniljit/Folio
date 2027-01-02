@@ -18,6 +18,8 @@ import keyring
 import uvicorn
 from keyring.backend import KeyringBackend
 
+# Yesterday's closes, so the day's change has something to show.
+PREVIOUS_CLOSES = {"AAPL": 209.4, "MSFT": 436.2}
 STOCK_PRICES = {"AAPL": 212.0, "MSFT": 431.0, "NVDA": 118.0, "AMD": 164.0, "GOOGL": 171.0}
 
 # (ticker, strike) -> (option price, delta, theta). Anything else has no price.
@@ -56,8 +58,10 @@ COMPANIES = {
         "wearables and accessories worldwide. It also sells advertising, cloud, payment and "
         "subscription services, including the App Store, Apple Music and Apple TV+.",
     ),
+    "NVDA": ("Semiconductors", "NVIDIA Corporation designs graphics and computing chips."),
+    "AMD": ("Semiconductors", "Advanced Micro Devices designs processors and graphics chips."),
     "MSFT": (
-        "Software",
+        "Software - Infrastructure",
         "Microsoft Corporation develops and supports software, services, devices and solutions "
         "worldwide, including Office, Azure, Windows, LinkedIn and Xbox.",
     ),
@@ -70,9 +74,13 @@ def use_fake_prices() -> None:
     from backend.companies import Company
     from backend.flags import market_today
     from backend.ibkr_client import OptionQuote
+    from backend.prices import Quote
 
     def fetch_prices(tickers: list[str]) -> dict[str, float | None]:
         return {ticker: STOCK_PRICES.get(ticker) for ticker in tickers}
+
+    def fetch_quotes(tickers: list[str]) -> dict[str, Quote]:
+        return {t: Quote(STOCK_PRICES.get(t), PREVIOUS_CLOSES.get(t)) for t in tickers}
 
     async def fetch_option_quote(
         ticker: str, expiration_date: str, strike: float, option_type: str
@@ -97,7 +105,7 @@ def use_fake_prices() -> None:
     # setattr, because the fakes are deliberately different function objects.
     for module, fake in [
         (events, fetch_events),
-        (holdings, fetch_prices),
+        (holdings, fetch_quotes),
         (companies, get_company),
         (options_trades, fetch_prices),
         (options_trades, fetch_option_quote),

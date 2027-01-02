@@ -31,6 +31,9 @@ function holdingRow(
     market_value: 6306.4,
     unrealized_pl: 2304.9,
     unrealized_pct: 0.576,
+    day_change: 2,
+    day_change_pct: 0.01,
+    day_value_change: 20,
     ...overrides,
   };
 }
@@ -44,6 +47,9 @@ function response(overrides: Partial<Omit<Holding, "clientKey">> = {}): Holdings
       total_cost: holding.total_cost,
       unrealized_pl: holding.unrealized_pl,
       unpriced_count: 0,
+      day_change: 20,
+      day_change_pct: 0.01,
+      day_unknown_count: 0,
     },
   };
 }

@@ -69,7 +69,7 @@ A roll credit typed into a trade before rolls were recorded still counts toward 
 ## Today
 
 - **Cash collected this month:** net option premium that moved this month, as on the Income tab, with last month below.
-- **Open options P/L** and **Stock value:** your open options and your shares.
+- **Open options P/L** and **Stock value:** your open options and your shares, with the day's move on the shares.
 - **Time value still to earn:** what your sold options would still make if they decayed to nothing from here.
 - **Needs action:** flagged trades, most pressing first.
 - **Cash tied up:** buying power of open trades, by the week each expires. Dates are the Monday of the week.
@@ -77,13 +77,16 @@ A roll credit typed into a trade before rolls were recorded still counts toward 
 
 ## Understanding the summary cards
 
-Three totals appear above the table on the Stocks tab, and holdings are listed largest first:
+Four totals appear above the table on the Stocks tab, and holdings are listed largest first:
 
 | Card | Meaning |
 |------|---------|
 | **Market Value** | Sum of `shares × current price` across all holdings |
+| **Today** | What your shares have moved since the previous close, in dollars and percent. Outside market hours it is the last trading day's move |
 | **Total Cost** | Sum of `(avg price × shares) + fees` across all holdings |
 | **Unrealized P/L** | Difference between Market Value and Total Cost (green = gain, red = loss) |
+
+In the table, **Today per share** is the price move since the previous close and **Today** is that move on all your shares. Today's move counts all the shares you hold now, including any bought today. A holding with no previous close shows `n/a` and is left out of the total.
 
 ---
 
@@ -148,6 +151,8 @@ The Income tab lists each ticker you hold or have an open option trade on:
 - **Share:** that ticker's part of your total exposure.
 
 A ticker with no share price shows `n/a` and is left out of the total exposure.
+
+**Exposure by industry**, below it, adds the same exposure up by the industry Yahoo Finance gives each company (a category for funds). Tickers it has nothing for are grouped under **No industry listed**.
 
 ---
 

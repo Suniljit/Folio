@@ -63,6 +63,15 @@ describe("HoldingRow", () => {
   });
 });
 
+describe("HoldingRow day change", () => {
+  it("shows the move per share and on the holding", () => {
+    render(<HoldingRow share={0.25} holding={makeHolding()} onEdit={vi.fn()} />);
+
+    expect(screen.getByText("+$2.00")).toHaveTextContent("+1.00%");
+    expect(screen.getByText("+$40.00")).toBeInTheDocument();
+  });
+});
+
 describe("HoldingsTable", () => {
   it("lists the largest holding first, with totals and each share", () => {
     render(
@@ -71,7 +80,15 @@ describe("HoldingsTable", () => {
           makeHolding({ clientKey: "1", ticker: "SMALL", market_value: 100 }),
           makeHolding({ clientKey: "2", ticker: "BIG", market_value: 300 }),
         ]}
-        totals={{ market_value: 400, total_cost: 350, unrealized_pl: -50, unpriced_count: 0 }}
+        totals={{
+          market_value: 400,
+          total_cost: 350,
+          unrealized_pl: -50,
+          unpriced_count: 0,
+          day_change: null,
+          day_change_pct: null,
+          day_unknown_count: 0,
+        }}
         onEdit={vi.fn()}
         onAddOpen={vi.fn()}
       />,
