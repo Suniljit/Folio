@@ -138,6 +138,26 @@ class OptionTradeIn(BaseModel):
     close_date: str = ""
     close_price: float | None = None
     share_sale_price: float | None = None
+    notes: str = ""
+    entry_delta: float | None = None
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) > 2000:
+            raise ValueError("Notes must be 2000 characters or fewer")
+        return v
+
+    @field_validator("entry_delta")
+    @classmethod
+    def validate_entry_delta(cls, v: float | None) -> float | None:
+        if v is None:
+            return None
+        # Puts have a negative delta; only its size is kept.
+        if not abs(v) <= 1:
+            raise ValueError("Delta must be between 0 and 1")
+        return abs(v)
 
     @field_validator("share_sale_price")
     @classmethod
@@ -405,6 +425,8 @@ class OptionTradeOut(BaseModel):
     close_date: str
     close_price: float | None
     share_sale_price: float | None
+    notes: str
+    entry_delta: float | None
     entry_value: float
     remaining_dte: int
     current_price: float | None
@@ -638,6 +660,7 @@ class ResultsResponse(BaseModel):
     by_month: list[ResultGroup]
     by_ticker: list[ResultGroup]
     by_origin: list[ResultGroup]
+    by_delta: list[ResultGroup]
 
 
 class PremiumMonth(BaseModel):

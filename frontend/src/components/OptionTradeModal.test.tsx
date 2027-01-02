@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ValidationError } from "../api";
 import { OptionTradeModal } from "./OptionTradeModal";
+import { makeOptionTrade } from "../test/fixtures";
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Ticker"), "nvda");
@@ -166,6 +167,8 @@ describe("OptionTradeModal", () => {
         close_date: "",
         close_price: null,
         share_sale_price: null,
+        notes: "",
+        entry_delta: null,
       });
     });
 
@@ -216,6 +219,8 @@ describe("OptionTradeModal", () => {
       close_date: "",
       close_price: null,
       share_sale_price: null,
+      notes: "",
+      entry_delta: null,
     };
 
     it("pre-fills the form with initial values", () => {
@@ -296,5 +301,27 @@ describe("OptionTradeModal", () => {
       await user.click(screen.getByRole("button", { name: "Delete" }));
       expect(onDelete).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("OptionTradeModal notes and delta", () => {
+  it("keeps both when a trade is edited", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <OptionTradeModal
+        open
+        mode="edit"
+        initialValues={makeOptionTrade({ notes: "Happy to own it", entry_delta: 0.25 })}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ notes: "Happy to own it", entry_delta: 0.25 }),
+    );
   });
 });

@@ -170,10 +170,28 @@ def seed() -> None:
             )
         )
 
-    put("NVDA", 125.0, 3.20, -30, 5)
-    put("AMD", 150.0, 4.50, -20, 24)
-    put("AAPL", 200.0, 2.80, -75, -40, status="expired", close_date=day(-40))
-    put("MSFT", 420.0, 6.10, -60, -25, status="closed", close_date=day(-33), close_price=1.90)
+    put("NVDA", 125.0, 3.20, -30, 5, entry_delta=0.31)
+    put(
+        "AMD",
+        150.0,
+        4.50,
+        -20,
+        24,
+        entry_delta=0.27,
+        notes="Sold after the pullback. Happy to own it at 150.",
+    )
+    put("AAPL", 200.0, 2.80, -75, -40, status="expired", close_date=day(-40), entry_delta=0.18)
+    put(
+        "MSFT",
+        420.0,
+        6.10,
+        -60,
+        -25,
+        status="closed",
+        close_date=day(-33),
+        close_price=1.90,
+        entry_delta=0.33,
+    )
     rolled = put("GOOGL", 170.0, 3.90, -45, -3)
     assert rolled.id is not None
     db.add_option_roll(

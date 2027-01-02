@@ -78,6 +78,8 @@ function tradeRow(
     close_date: "",
     close_price: null,
     share_sale_price: null,
+    notes: "",
+    entry_delta: null,
     entry_value: 625,
     remaining_dte: 17,
     current_price: 5.5,

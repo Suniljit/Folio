@@ -43,6 +43,8 @@ export function tradeFields(t: OptionTrade): OptionTradeFields {
     close_date: t.close_date,
     close_price: t.close_price,
     share_sale_price: t.share_sale_price,
+    notes: t.notes,
+    entry_delta: t.entry_delta,
   };
 }
 

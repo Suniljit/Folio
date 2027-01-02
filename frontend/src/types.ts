@@ -108,6 +108,9 @@ export interface OptionTrade {
   close_price: number | null;
   // Assigned sold puts only, per share.
   share_sale_price: number | null;
+  notes: string;
+  // Size of the delta when first opened, 0 to 1.
+  entry_delta: number | null;
   entry_value: number;
   remaining_dte: number;
   current_price: number | null;
@@ -154,6 +157,8 @@ export type OptionTradeFields = Pick<
   | "close_date"
   | "close_price"
   | "share_sale_price"
+  | "notes"
+  | "entry_delta"
 >;
 
 export interface OptionTradesResponse {
@@ -290,6 +295,7 @@ export interface ResultsResponse {
   by_month: ResultGroup[];
   by_ticker: ResultGroup[];
   by_origin: ResultGroup[];
+  by_delta: ResultGroup[];
 }
 
 export interface Company {

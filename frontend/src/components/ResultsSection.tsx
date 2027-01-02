@@ -11,6 +11,7 @@ const VIEWS = [
   { id: "by_month", label: "Month" },
   { id: "by_ticker", label: "Ticker" },
   { id: "by_origin", label: "Origin" },
+  { id: "by_delta", label: "Delta at entry" },
 ] as const;
 
 const headerClass =
