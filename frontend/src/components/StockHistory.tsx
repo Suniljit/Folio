@@ -42,12 +42,13 @@ export function StockHistory({ onImported }: { onImported: () => void }) {
 
   return (
     <section aria-label="Purchase history" className="mt-6">
-      <div className="trade-filters">
-        <h2 className="text-sm font-semibold">Purchase history</h2>
+      <div className="trade-filters items-center" style={{ marginBottom: 10 }}>
+        <h2 className="text-sm font-semibold whitespace-nowrap">Purchase history</h2>
         {tickers.length > 1 && (
           <select
             aria-label="Ticker"
-            className="modal-input w-auto"
+            style={{ width: "auto", padding: "5px 10px" }}
+            className="modal-input"
             value={filter}
             onChange={(e) => setTicker(e.target.value)}
           >

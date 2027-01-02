@@ -223,7 +223,8 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
                   {c.action === "new" && (
                     <select
                       aria-label={`Origin of ${describe(c)}`}
-                      className="modal-input w-auto"
+                      style={{ width: "auto", flexShrink: 0 }}
+                      className="modal-input"
                       value={origins[c.key] ?? origin}
                       onChange={(e) => setOrigins({ ...origins, [c.key]: e.target.value })}
                     >

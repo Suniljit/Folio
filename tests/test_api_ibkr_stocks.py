@@ -5,12 +5,13 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from backend.ibkr_flex import Statement, parse_positions, parse_statement
+from backend.prices import Quote
 from tests.test_ibkr_import import option, stock
 
 
 @pytest.fixture(autouse=True)
 def no_live_prices():
-    with patch("backend.api.holdings.fetch_prices", side_effect=lambda t: dict.fromkeys(t)):
+    with patch("backend.api.holdings.fetch_quotes", side_effect=lambda t: {s: Quote() for s in t}):
         yield
 
 
