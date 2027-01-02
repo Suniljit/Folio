@@ -15,6 +15,9 @@ import type {
   IbkrSettingsFields,
   ImportPreview,
   ImportResult,
+  ImportSelection,
+  StockTransaction,
+  StockTransactionFields,
   OptionTrade,
   OptionRollFields,
   OptionTradeFields,
@@ -189,12 +192,38 @@ async function postImport<T>(path: string, body: unknown): Promise<T> {
   return res.json();
 }
 
-export function previewIbkrImport(startDate: string): Promise<ImportPreview> {
-  return postImport("/preview", { start_date: startDate });
+/** Without a start date, reads from where the last import did. */
+export function previewIbkrImport(startDate?: string): Promise<ImportPreview> {
+  return postImport("/preview", { start_date: startDate ?? null });
 }
 
-export function runIbkrImport(keys: string[], origin: string): Promise<ImportResult> {
-  return postImport("", { keys, origin });
+export function runIbkrImport(selection: ImportSelection): Promise<ImportResult> {
+  return postImport("", selection);
+}
+
+export async function getStockTransactions(): Promise<StockTransaction[]> {
+  const res = await fetch("/api/stock-transactions");
+  if (!res.ok) throw new Error(`GET /api/stock-transactions failed: ${res.status}`);
+  return res.json();
+}
+
+/** Adds an entry, or replaces the one with this id. */
+export async function saveStockTransaction(
+  fields: StockTransactionFields,
+  id?: number,
+): Promise<StockTransaction> {
+  const res = await fetch(`/api/stock-transactions${id === undefined ? "" : `/${id}`}`, {
+    method: id === undefined ? "POST" : "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) return parseValidationError(res);
+  return res.json();
+}
+
+export async function deleteStockTransaction(id: number): Promise<void> {
+  const res = await fetch(`/api/stock-transactions/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`DELETE /api/stock-transactions/${id} failed: ${res.status}`);
 }
 
 export async function getPremium(): Promise<PremiumResponse> {

@@ -1,4 +1,4 @@
-"""Download trade history with IBKR's Flex Web Service and parse it.
+"""Download trade history and open positions with IBKR's Flex Web Service and parse it.
 
 The token travels in the query string, so URLs and exception texts from httpx are
 never logged or passed on.
@@ -55,6 +55,24 @@ class Execution:
     multiplier: float = 1.0
 
 
+@dataclass(frozen=True)
+class Position:
+    """A stock held at the end of the statement."""
+
+    ticker: str
+    name: str
+    currency: str
+    quantity: float  # negative when short
+    cost_price: float  # average cost per share, commissions included
+
+
+@dataclass(frozen=True)
+class Statement:
+    executions: list[Execution]
+    # None when the Flex query has no Open Positions section.
+    positions: list[Position] | None
+
+
 def date_chunks(start: date, end: date) -> list[tuple[date, date]]:
     chunks = []
     while start <= end:
@@ -74,11 +92,44 @@ def _iso(raw: str) -> str:
         raise FlexError("Set the Flex query's date format to yyyyMMdd.") from None
 
 
-def parse_statement(xml: str) -> list[Execution]:
+def _parse_xml(xml: str) -> ET.Element:
     try:
-        root = ET.fromstring(xml)
+        return ET.fromstring(xml)
     except ET.ParseError:
         raise FlexError("Set the Flex query's format to XML.") from None
+
+
+def parse_positions(xml: str) -> list[Position] | None:
+    root = _parse_xml(xml)
+    if root.find(".//OpenPositions") is None:
+        return None
+    rows = [r.attrib for r in root.iterfind(".//OpenPositions/OpenPosition")]
+    rows = [r for r in rows if r.get("assetCategory") == "STK"]
+    # A query can report a total per stock, each lot, or both.
+    summaries = [r for r in rows if r.get("levelOfDetail", "SUMMARY") == "SUMMARY"]
+    held: dict[tuple[str, str], tuple[str, float, float]] = {}
+    for row in summaries or rows:
+        try:
+            key = (row["symbol"], row["currency"])
+            quantity = float(row["position"])
+            cost = float(row["costBasisPrice"]) * quantity
+        except (KeyError, ValueError) as exc:
+            raise FlexError(
+                f"The Flex query is missing a position field ({exc}). "
+                "Select all Open Positions fields."
+            ) from None
+        # Several accounts or lots of one stock add up.
+        name, total, total_cost = held.get(key, (row.get("description", ""), 0.0, 0.0))
+        held[key] = (name, total + quantity, total_cost + cost)
+    return [
+        Position(ticker, name, currency, quantity, cost / quantity)
+        for (ticker, currency), (name, quantity, cost) in held.items()
+        if quantity
+    ]
+
+
+def parse_statement(xml: str) -> list[Execution]:
+    root = _parse_xml(xml)
     if root.find(".//Trades") is None:
         raise FlexError("The Flex query has no Trades section. Add it in Client Portal.")
 
@@ -154,7 +205,9 @@ async def _call(client: httpx.AsyncClient, path: str, params: dict[str, str]) ->
     raise FlexError("IBKR did not return the statement.")
 
 
-async def fetch_executions(token: str, query_id: str, start: date, end: date) -> list[Execution]:
+async def fetch_statement(token: str, query_id: str, start: date, end: date) -> Statement:
+    """Every execution from start to end, and the positions held at the end."""
+    positions: list[Position] | None = None
     executions: dict[str, Execution] = {}
     async with httpx.AsyncClient(timeout=60, headers=_HEADERS) as client:
         for number, (first, last) in enumerate(date_chunks(start, end)):
@@ -177,4 +230,6 @@ async def fetch_executions(token: str, query_id: str, start: date, end: date) ->
             await asyncio.sleep(2)
             statement = await _call(client, "GetStatement", {"t": token, "q": reference, "v": "3"})
             executions.update({e.id: e for e in parse_statement(statement)})
-    return list(executions.values())
+            # The last chunk ends latest, so its positions are the current ones.
+            positions = parse_positions(statement)
+    return Statement(list(executions.values()), positions)

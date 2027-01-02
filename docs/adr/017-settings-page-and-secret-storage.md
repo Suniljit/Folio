@@ -19,3 +19,8 @@ The IBKR connection was configured with environment variables. An app opened fro
 
 ## Trade import
 TWS API executions only cover the current day (up to 7 days with the TWS Trade Log), so import uses the Flex Web Service, which serves up to 365 days per request. The preview is held in memory and only the ticked rows are saved. `ibkr_imports` records the execution ids behind each trade so a later import adds nothing twice.
+
+## Shares (added 2027-01-02)
+- The same statement's Open Positions section gives current holdings. Ticked rows replace the holding's shares and average price; IBKR's cost basis includes commissions, so fees become 0.
+- Share executions are kept in `stock_transactions`, once each by execution id. They are a record only: holdings are not worked out from them, so typed holdings and history never overwrite each other.
+- "Sync" re-reads from the previous start date (and no later than the oldest unfinished imported trade) instead of only the days since the last sync, because matching a close needs the opening executions. Already imported rows are recognised and hidden.

@@ -22,6 +22,7 @@ import { OptionTradeModal } from "./components/OptionTradeModal";
 import { OptionTradesTable, type TradesView } from "./components/OptionTradesTable";
 import { RollModal } from "./components/RollModal";
 import { SettingsView } from "./components/SettingsView";
+import { StockHistory } from "./components/StockHistory";
 import { TodayView } from "./components/TodayView";
 import { TopBar, type Tab } from "./components/TopBar";
 import { Toaster } from "./components/ui/sonner";
@@ -376,6 +377,12 @@ export default function App() {
                   if (holding) setModal({ mode: "edit", kind: "holding", holding });
                 }}
                 onAddOpen={() => setModal({ mode: "add", kind: "holding" })}
+              />
+              <StockHistory
+                onImported={() => {
+                  refreshHoldings();
+                  getOptionTrades().then(applyOptionTradesResponse, () => {});
+                }}
               />
             </div>
           ) : tab === "settings" ? (

@@ -35,7 +35,7 @@ FastAPI backend + React/Vite SPA frontend:
 - **`backend/rolls.py`** — money arithmetic for rolled options and the dated cash movements behind them; see [ADR 016](docs/adr/016-option-rolls.md).
 - **`backend/flags.py`** — needs-action flags, extrinsic value, and `market_today()` (the New York date).
 - **`backend/api/insights.py`** — exposure and premium income for the Income tab.
-- **`backend/settings.py`** / **`backend/api/ibkr_import.py`** — IBKR settings (the Flex token stays in the OS keychain) and trade import; see [ADR 017](docs/adr/017-settings-page-and-secret-storage.md).
+- **`backend/settings.py`** / **`backend/api/ibkr_import.py`** — IBKR settings (the Flex token stays in the OS keychain) and the sync of trades, holdings and share buys and sales (`backend/ibkr_stocks.py`); see [ADR 017](docs/adr/017-settings-page-and-secret-storage.md).
 - **`frontend/src/App.tsx`** — orchestrates fetching, a 30s poll (`setInterval`) against `GET /api/holdings` and `GET /api/options-trades`, and per-item add/edit/delete calls to the REST endpoints above. Holds a single `holdings`/`optionTrades` array (no separate draft/saved pair); the poll simply skips entirely while a modal is open, so an in-progress edit is never clobbered by a refresh.
 
 Calculated columns (`total_cost`, `market_value`, `unrealized_pl`, etc.) are derived server-side in `backend/api/holdings.py` / `backend/api/options_trades.py` and never stored in the database or recomputed client-side.

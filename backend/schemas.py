@@ -540,11 +540,14 @@ class IbkrTestOut(BaseModel):
 
 
 class ImportPreviewIn(BaseModel):
-    start_date: str
+    # Left out, it reads from where the last import did.
+    start_date: str | None = None
 
     @field_validator("start_date")
     @classmethod
-    def validate_start_date(cls, v: str) -> str:
+    def validate_start_date(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
         v = _require_date(v, "Start date")
         earliest = date(date.today().year - 4, 1, 1)
         if date.fromisoformat(v) < earliest:
@@ -568,25 +571,119 @@ class ImportCandidate(BaseModel):
     roll_count: int
 
 
+class HoldingCandidate(BaseModel):
+    """A stock held at IBKR, in Folio, or both.
+
+    action is "new", "update", "unchanged", "remove" (only in Folio) or "review"
+    (Folio has more than one row for the ticker).
+    """
+
+    ticker: str
+    action: str
+    shares: float | None  # what IBKR holds; None for "remove"
+    avg_price: float | None
+    current_shares: float | None  # what Folio holds; None for "new"
+    current_avg_price: float | None
+
+
+class StockCandidate(BaseModel):
+    """A purchase or sale that is not yet in Folio's history."""
+
+    ticker: str
+    date: str
+    side: str
+    shares: float
+    price: float
+    # A typed entry has the same ticker, date and side, so it is not added again.
+    possible_duplicate: bool
+
+
 class ImportPreview(BaseModel):
     trades: list[ImportCandidate]
+    holdings: list[HoldingCandidate]
+    stock_transactions: list[StockCandidate]
     warnings: list[str]
+    start_date: str
     end_date: str
 
 
 class ImportIn(BaseModel):
     keys: list[str]
-    origin: str
+    origin: str  # for new trades not named in origins
+    origins: dict[str, str] = {}  # by trade key
+    holdings: list[str] = []  # tickers
+    history: bool = False  # add the new share purchases and sales
 
     @field_validator("origin")
     @classmethod
     def validate_origin(cls, v: str) -> str:
         return _require_non_empty(v, "Origin")
 
+    @field_validator("origins")
+    @classmethod
+    def validate_origins(cls, v: dict[str, str]) -> dict[str, str]:
+        return {key: _require_non_empty(origin, "Origin") for key, origin in v.items()}
+
 
 class ImportOut(BaseModel):
     created: int
     updated: int
+    holdings: int = 0  # added, updated or removed
+    history: int = 0
+
+
+class StockTransactionIn(BaseModel):
+    ticker: str
+    date: str
+    side: str
+    shares: float
+    price: float
+    fees: float = 0.0
+
+    @field_validator("ticker")
+    @classmethod
+    def validate_ticker(cls, v: str) -> str:
+        return _require_ticker(v)
+
+    @field_validator("date")
+    @classmethod
+    def validate_date(cls, v: str) -> str:
+        return _require_date(v, "Date")
+
+    @field_validator("side")
+    @classmethod
+    def validate_side(cls, v: str) -> str:
+        if v not in ("buy", "sell"):
+            raise ValueError("Side must be 'buy' or 'sell'")
+        return v
+
+    @field_validator("shares")
+    @classmethod
+    def validate_shares(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError("Shares must be greater than 0")
+        return v
+
+    @field_validator("price", "fees")
+    @classmethod
+    def validate_amount(cls, v: float) -> float:
+        if not v >= 0:
+            raise ValueError("Cannot be negative")
+        return v
+
+
+class StockTransactionOut(BaseModel):
+    id: int
+    ticker: str
+    date: str
+    side: str
+    shares: float
+    price: float
+    fees: float
+    note: str
+    imported: bool
+    # What was paid for a buy, or received for a sale, fees included.
+    amount: float
 
 
 class TickerExposure(BaseModel):

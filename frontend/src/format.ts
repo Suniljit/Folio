@@ -1,3 +1,5 @@
+import type { ImportResult } from "./types";
+
 // A null value means there is no price to compute from; never show it as $0.
 const MISSING = "n/a";
 
@@ -43,4 +45,12 @@ export function fmtPct(n: number | null): string {
 export function plClass(n: number | null): string {
   if (n === null) return "";
   return n >= 0 ? "positive" : "negative";
+}
+
+/** What an import changed, for a message. */
+export function importSummary({ created, updated, holdings, history }: ImportResult): string {
+  const parts = [`${created} trades added, ${updated} updated`];
+  if (holdings) parts.push(`${holdings} holdings changed`);
+  if (history) parts.push(`${history} buys and sales recorded`);
+  return parts.join(", ");
 }

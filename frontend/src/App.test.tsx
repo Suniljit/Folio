@@ -123,6 +123,7 @@ describe("App", () => {
     mockedGetHoldings.mockResolvedValue(response());
     mockedGetOptionTrades.mockResolvedValue(tradeResponse());
     vi.mocked(api.getCompany).mockResolvedValue({ industry: "", description: "" });
+    vi.mocked(api.getStockTransactions).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -359,6 +360,7 @@ describe("App smoothness", () => {
     vi.resetAllMocks();
     mockedGetHoldings.mockResolvedValue(response());
     vi.mocked(api.getCompany).mockResolvedValue({ industry: "", description: "" });
+    vi.mocked(api.getStockTransactions).mockResolvedValue([]);
     mockedGetOptionTrades.mockResolvedValue({
       option_trades: [tradeRow({ status: "closed", close_price: 1 })],
       ibkr_connected: true,

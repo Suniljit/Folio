@@ -138,7 +138,7 @@ def use_fake_prices() -> None:
 def seed() -> None:
     from backend import db
     from backend.flags import market_today
-    from backend.models import Holding, OptionRoll, OptionTrade
+    from backend.models import Holding, OptionRoll, OptionTrade, StockTransaction
 
     def day(offset: int) -> str:
         return (market_today() + timedelta(days=offset)).isoformat()
@@ -167,6 +167,24 @@ def seed() -> None:
                 buying_power=strike * 100,
                 fees=1.3,
                 **extra,
+            )
+        )
+
+    for ticker, side, shares, price, offset, note in [
+        ("AAPL", "buy", 100, 180.0, -200, ""),
+        ("MSFT", "buy", 25, 450.0, -90, ""),
+        ("AMD", "buy", 100, 155.0, -70, "Assigned"),
+        ("AMD", "sell", 100, 161.5, -68, ""),
+    ]:
+        db.create_stock_transaction(
+            StockTransaction(
+                ticker=ticker,
+                date=day(offset),
+                side=side,
+                shares=shares,
+                price=price,
+                fees=1.0,
+                note=note,
             )
         )
 

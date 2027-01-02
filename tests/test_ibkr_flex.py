@@ -33,7 +33,7 @@ def fetch(*responses):
         patch.object(ibkr_flex.asyncio, "sleep", new=AsyncMock()),
     ):
         result = asyncio.run(
-            ibkr_flex.fetch_executions(TOKEN, "42", date(2026, 1, 1), date(2026, 2, 1))
+            ibkr_flex.fetch_statement(TOKEN, "42", date(2026, 1, 1), date(2026, 2, 1))
         )
     return result, seen
 
@@ -45,7 +45,7 @@ def test_waits_for_the_statement_to_be_ready():
         "<FlexQueryResponse><Trades /></FlexQueryResponse>",
     )
 
-    assert result == []
+    assert result == ibkr_flex.Statement([], None)
     assert [r.url.path.rsplit("/", 1)[1] for r in seen] == [
         "SendRequest",
         "GetStatement",
