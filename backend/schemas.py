@@ -94,6 +94,10 @@ class HoldingOut(BaseModel):
     unrealized_pl: float | None
     # unrealized_pl as a share of total_cost.
     unrealized_pct: float | None
+    # Move since the previous close: per share, as a fraction, and on all the shares.
+    day_change: float | None
+    day_change_pct: float | None
+    day_value_change: float | None
 
 
 class Totals(BaseModel):
@@ -103,6 +107,10 @@ class Totals(BaseModel):
     total_cost: float
     unrealized_pl: float | None
     unpriced_count: int = 0
+    # Holdings with no previous close or price are left out of the day's change.
+    day_change: float | None = None
+    day_change_pct: float | None = None
+    day_unknown_count: int = 0
 
 
 class HoldingsResponse(BaseModel):
@@ -625,6 +633,19 @@ class PremiumResponse(BaseModel):
     undated_total: float
     totals_by_ticker: dict[str, float]
     total: float
+
+
+class IndustryExposure(BaseModel):
+    # Empty when no industry is known for the tickers.
+    industry: str
+    tickers: list[str]
+    # Leaves out unpriced tickers; None if none of them are priced.
+    exposure: float | None
+    share_of_total: float | None
+
+
+class IndustryResponse(BaseModel):
+    industries: list[IndustryExposure]
 
 
 class CompanyOut(BaseModel):

@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { UnpricedNote } from "./UnpricedNote";
 import { IbkrWarning } from "./IbkrWarning";
 import { flagClass, flagLabel } from "../flags";
-import { fmtPL, fmtPLWhole, fmtUSD, fmtUSDWhole, plClass } from "../format";
+import { fmtPct, fmtPL, fmtPLWhole, fmtUSD, fmtUSDWhole, plClass } from "../format";
 import { contractName, leftToEarn, positionTheta, shortDate } from "../trades";
 import { useCashCollected } from "../useCashCollected";
 import type { ActionFlag, Holding, OptionTrade, Totals } from "../types";
@@ -136,7 +136,7 @@ export function TodayView({
       label: "Stock value",
       value: fmtUSDWhole(totals.market_value),
       tone: "",
-      note: `${holdings.length} ${holdings.length === 1 ? "holding" : "holdings"}, unrealised ${fmtPLWhole(totals.unrealized_pl)}`,
+      note: `${holdings.length} ${holdings.length === 1 ? "holding" : "holdings"}, today ${fmtPLWhole(totals.day_change)}${totals.day_change_pct === null ? "" : ` (${fmtPct(totals.day_change_pct)})`}, unrealised ${fmtPLWhole(totals.unrealized_pl)}`,
     },
   ];
 

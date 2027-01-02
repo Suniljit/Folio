@@ -32,10 +32,25 @@ describe("ExposureSection", () => {
       unpriced_tickers: ["ZZZ"],
     });
 
+    vi.mocked(api.getIndustries).mockResolvedValue({
+      industries: [
+        {
+          industry: "Semiconductors",
+          tickers: ["AMD", "NVDA"],
+          exposure: 20500,
+          share_of_total: 1,
+        },
+        { industry: "", tickers: ["ZZZ"], exposure: null, share_of_total: null },
+      ],
+    });
+
     render(<ExposureSection />);
 
     expect(await screen.findByText("NVDA")).toBeInTheDocument();
-    expect(screen.getByText("100.0%")).toBeInTheDocument();
+    expect(await screen.findByText("Semiconductors")).toBeInTheDocument();
+    expect(screen.getByText("AMD, NVDA")).toBeInTheDocument();
+    expect(screen.getByText("No industry listed")).toBeInTheDocument();
+    expect(screen.getAllByText("100.0%")).toHaveLength(2);
     expect(screen.getByText(/No share price for ZZZ/)).toBeInTheDocument();
   });
 });

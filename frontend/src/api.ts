@@ -4,6 +4,7 @@ import type {
   ConnectionTest,
   EventsResponse,
   ExposureResponse,
+  IndustryResponse,
   PremiumResponse,
   TickerEvents,
   ResultsResponse,
@@ -136,6 +137,12 @@ export async function saveIbkrSettings(fields: IbkrSettingsFields): Promise<Ibkr
 export async function getExposure(): Promise<ExposureResponse> {
   const res = await fetch("/api/insights/exposure");
   if (!res.ok) throw new Error(`GET /api/insights/exposure failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getIndustries(): Promise<IndustryResponse> {
+  const res = await fetch("/api/insights/industries");
+  if (!res.ok) throw new Error(`GET /api/insights/industries failed: ${res.status}`);
   return res.json();
 }
 

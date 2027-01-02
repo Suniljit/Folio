@@ -1,13 +1,17 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from fastapi import APIRouter
 
 from backend.api.holdings import read_holdings
+from backend.companies import get_company
 from backend.db import get_option_rolls, get_option_trades
 from backend.models import OptionRoll, OptionTrade
 from backend.rolls import capital_months, cash_movements, end_date, finished_pl
 from backend.schemas import (
     ExposureResponse,
+    IndustryExposure,
+    IndustryResponse,
     PremiumMonth,
     PremiumResponse,
     ProfitPoint,
@@ -76,6 +80,45 @@ def read_exposure() -> ExposureResponse:
         total_buying_power=sum(buying_power.values()),
         unpriced_tickers=sorted(unpriced),
     )
+
+
+@router.get("/industries", response_model=IndustryResponse)
+def read_industries() -> IndustryResponse:
+    """The per-ticker exposure added up by industry.
+
+    Kept apart from the exposure table, which should not wait on company lookups.
+    """
+    exposure = read_exposure()
+    symbols = [row.ticker for row in exposure.tickers]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        industries = dict(
+            zip(symbols, pool.map(lambda s: get_company(s).industry, symbols), strict=True)
+        )
+
+    groups: dict[str, list[TickerExposure]] = {}
+    for row in exposure.tickers:
+        # Long options and calls add no exposure, so they would only clutter.
+        if row.exposure != 0:
+            groups.setdefault(industries[row.ticker], []).append(row)
+
+    rows = []
+    for industry, members in groups.items():
+        values = [m.exposure for m in members if m.exposure is not None]
+        value = sum(values) if values else None
+        rows.append(
+            IndustryExposure(
+                industry=industry,
+                tickers=[m.ticker for m in members],
+                exposure=value,
+                share_of_total=(
+                    None
+                    if value is None or exposure.total_exposure == 0
+                    else value / exposure.total_exposure
+                ),
+            )
+        )
+    rows.sort(key=lambda r: (r.exposure is None, -(r.exposure or 0.0), r.industry))
+    return IndustryResponse(industries=rows)
 
 
 @router.get("/premium", response_model=PremiumResponse)

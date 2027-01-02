@@ -7,7 +7,7 @@ A personal tracker for option trades and stock holdings: a FastAPI JSON API back
 - Live stock prices via [yfinance](https://github.com/ranaroussi/yfinance) (auto-refreshes every 30 seconds)
 - Live options mark prices via Interactive Brokers (requires TWS running locally — see [Prerequisites](#prerequisites))
 - Import option trades from Interactive Brokers (see [docs/ibkr-tws-setup.md](docs/ibkr-tws-setup.md#importing-trades-flex-web-service))
-- Option trades with rolls, needs-action flags, premium income and exposure by ticker
+- Option trades with rolls, needs-action flags, premium income and exposure by ticker and industry
 - Add and edit trades and holdings in dialogs; automatic database backups
 - Calculated columns (Current Price, Total Cost, Market Value, Unrealized P&L) update automatically
 - Portfolio summary: total market value, total cost, and total unrealized P&L

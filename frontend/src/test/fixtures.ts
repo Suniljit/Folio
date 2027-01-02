@@ -13,6 +13,9 @@ export function makeHolding(overrides: Partial<Holding> = {}): Holding {
     total_cost: 4001.5,
     market_value: 6306.4,
     unrealized_pl: 2304.9,
+    day_change: 2,
+    day_change_pct: 0.01,
+    day_value_change: 40,
     unrealized_pct: 0.576,
     ...overrides,
   };
