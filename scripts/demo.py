@@ -11,7 +11,7 @@ import argparse
 import os
 import sys
 import tempfile
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import keyring
@@ -73,7 +73,7 @@ def use_fake_prices() -> None:
     from backend.api import companies, holdings, options_trades
     from backend.companies import Company
     from backend.flags import market_today
-    from backend.ibkr_client import OptionQuote
+    from backend.ibkr_client import OptionQuote, RollQuotes
     from backend.prices import Quote
 
     def fetch_prices(tickers: list[str]) -> dict[str, float | None]:
@@ -102,6 +102,26 @@ def use_fake_prices() -> None:
             ex_dividend=None if ex_dividend is None else today + timedelta(days=ex_dividend),
         )
 
+    async def fetch_roll_quotes(
+        ticker: str, expiration_date: str, strike: float, option_type: str, today: date
+    ) -> RollQuotes:
+        held = OPTION_QUOTES.get((ticker, strike), (2.0, None, None))[0] or 2.0
+        later = max(date.fromisoformat(expiration_date), today)
+        return RollQuotes(
+            current=OptionQuote(held, live=True),
+            candidates=[
+                (
+                    (later + timedelta(days=days)).isoformat(),
+                    strike - down,
+                    OptionQuote(
+                        round(held + extra - down * 0.22, 2), -0.6 + down * 0.03, live=True
+                    ),
+                )
+                for days, extra in ((7, 0.35), (14, 0.9), (30, 1.8))
+                for down in (0.0, 2.5, 5.0)
+            ],
+        )
+
     # setattr, because the fakes are deliberately different function objects.
     for module, fake in [
         (events, fetch_events),
@@ -110,6 +130,7 @@ def use_fake_prices() -> None:
         (options_trades, fetch_prices),
         (options_trades, fetch_option_quote),
         (options_trades, ensure_connected),
+        (options_trades, fetch_roll_quotes),
     ]:
         setattr(module, "_fetch" if module is events else fake.__name__, fake)
 

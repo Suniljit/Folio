@@ -1,8 +1,9 @@
 import asyncio
 import math
 from dataclasses import dataclass
+from datetime import date, timedelta
 
-from ib_async import IB, Contract, Option, Ticker
+from ib_async import IB, Contract, Option, Stock, Ticker
 from loguru import logger
 
 from backend.settings import load_ibkr_settings
@@ -90,6 +91,8 @@ class OptionQuote:
     delta: float | None = None  # per share, negative for puts
     theta: float | None = None  # per share per day
     underlying_price: float | None = None
+    # False when there is no bid and ask, so the price is an older trade or close.
+    live: bool = False
 
 
 def _greek(value: float | None) -> float | None:
@@ -101,9 +104,11 @@ def _greek(value: float | None) -> float | None:
 
 def _to_quote(t: Ticker) -> OptionQuote:
     greeks = t.modelGreeks
+    live = _valid(t.bid) and _valid(t.ask)
     if greeks is None:
-        return OptionQuote(price=_resolve_price(t))
+        return OptionQuote(price=_resolve_price(t), live=live)
     return OptionQuote(
+        live=live,
         price=_resolve_price(t),
         delta=_greek(greeks.delta),
         theta=_greek(greeks.theta),
@@ -142,3 +147,115 @@ async def fetch_option_quote(
             exc,
         )
         return None
+
+
+class ChainError(Exception):
+    """Why no strikes can be offered, in words for the user."""
+
+
+_CHAIN_TIMEOUT = 45.0
+# How far past the current expiry to look: about a week, two weeks and a month.
+_EXPIRY_OFFSETS = (7, 14, 30)
+# The current strike and this many more, in the direction that gives more room.
+_EXTRA_STRIKES = 2
+
+
+def pick_expirations(expirations: list[str], after: date) -> list[str]:
+    """The first listed expiry at least each offset past `after`. Dates are YYYYMMDD."""
+    picked: list[str] = []
+    for offset in _EXPIRY_OFFSETS:
+        earliest = f"{after + timedelta(days=offset):%Y%m%d}"
+        later = [e for e in sorted(expirations) if e >= earliest and e not in picked]
+        if later:
+            picked.append(later[0])
+    return picked
+
+
+def pick_strikes(strikes: list[float], option_type: str, current: float) -> list[float]:
+    """The current strike and the next ones down for a put, or up for a call."""
+    if option_type == "put":
+        safer = sorted((s for s in strikes if s <= current), reverse=True)
+    else:
+        safer = sorted(s for s in strikes if s >= current)
+    return safer[: _EXTRA_STRIKES + 1]
+
+
+@dataclass
+class RollQuotes:
+    current: OptionQuote
+    # (expiration YYYY-MM-DD, strike, quote)
+    candidates: list[tuple[str, float, OptionQuote]]
+
+
+async def _roll_quotes(
+    ticker: str, expiration_date: str, strike: float, option_type: str, today: date
+) -> RollQuotes:
+    right = "C" if option_type == "call" else "P"
+    [stock] = await _ib.qualifyContractsAsync(Stock(ticker, "SMART", "USD"))
+    if not isinstance(stock, Contract):
+        raise ChainError(f"TWS does not know the ticker {ticker}.")
+    chains = await _ib.reqSecDefOptParamsAsync(ticker, "", "STK", stock.conId)
+    # Adjusted contracts after a split or merger have another trading class.
+    expirations = {
+        e
+        for c in chains
+        if c.exchange == "SMART" and c.tradingClass == ticker
+        for e in c.expirations
+    }
+    after = max(date.fromisoformat(expiration_date), today)
+    wanted = pick_expirations(list(expirations), after)
+    if not wanted:
+        raise ChainError("TWS lists no later expiry for this ticker.")
+
+    async def listed(expiry: str) -> list[Contract]:
+        # Without a strike, TWS answers with every contract listed for that expiry.
+        details = await _ib.reqContractDetailsAsync(
+            Option(ticker, expiry, right=right, exchange="SMART", currency="USD")
+        )
+        by_strike = {
+            d.contract.strike: d.contract
+            for d in details
+            if d.contract is not None and d.contract.tradingClass == ticker
+        }
+        return [by_strike[s] for s in pick_strikes(list(by_strike), option_type, strike)]
+
+    contracts = [c for chosen in await asyncio.gather(*map(listed, wanted)) for c in chosen]
+    if not contracts:
+        raise ChainError("TWS lists no suitable strikes for the later expiries.")
+    current = Option(
+        ticker, expiration_date.replace("-", ""), strike, right, exchange="SMART", currency="USD"
+    )
+    [qualified] = await _ib.qualifyContractsAsync(current)
+    if not isinstance(qualified, Contract):
+        raise ChainError("TWS could not find the option you hold.")
+    for c in contracts:
+        c.exchange = "SMART"
+    tickers = await _ib.reqTickersAsync(qualified, *contracts)
+    return RollQuotes(
+        current=_to_quote(tickers[0]),
+        candidates=[
+            (
+                date.fromisoformat(c.lastTradeDateOrContractMonth[:8]).isoformat(),
+                c.strike,
+                _to_quote(t),
+            )
+            for c, t in zip(contracts, tickers[1:])
+        ],
+    )
+
+
+async def fetch_roll_quotes(
+    ticker: str, expiration_date: str, strike: float, option_type: str, today: date
+) -> RollQuotes:
+    """Prices for the held option and for a few later ones it could be rolled into."""
+    if not await ensure_connected():
+        raise ChainError("TWS is not connected. Open it, then try again.")
+    try:
+        return await asyncio.wait_for(
+            _roll_quotes(ticker, expiration_date, strike, option_type, today), _CHAIN_TIMEOUT
+        )
+    except ChainError:
+        raise
+    except Exception as exc:
+        logger.warning("IBKR roll lookup failed for {} {}: {}", ticker, strike, exc)
+        raise ChainError("TWS did not answer. Try again in a moment.") from exc

@@ -62,6 +62,8 @@ Click an open, sold option to open its panel, then **Roll**. All prices are per 
 
 Add the new strike, expiration and fees, then **Record Roll**. The panel lists past rolls and can undo the latest one. A roll does not change **Buying Power**: it stays at the first trade's figure, so return on it stays comparable.
 
+**Finding a strike.** With TWS open, **Find strikes** in the roll form lists expiries about one week, two weeks and a month after the current one, at your strike and the next two lower (higher for a call). Each shows its delta, the price it would sell for, the net credit (negative means the roll costs money) and the new breakeven. Net credit is for the whole position, before the new fees. Click one to fill in the form, then change any price to what you were actually filled at. A price marked * has no bid and ask at the moment, so it is an older one. Nothing is saved until you press **Record Roll**, and Folio never places an order.
+
 A roll credit typed into a trade before rolls were recorded still counts toward its P/L, and can no longer be edited. Do not record those rolls again.
 
 ---

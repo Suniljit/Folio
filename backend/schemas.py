@@ -362,6 +362,28 @@ class OptionRollOut(BaseModel):
     net: float
 
 
+class RollCandidate(BaseModel):
+    expiration_date: str
+    strike: float
+    # Per share, what the new option would sell for.
+    premium: float
+    # False when premium is an older price, not the middle of a bid and ask.
+    live: bool
+    delta: float | None
+    # Dollars for the whole roll before fees; negative means it costs money.
+    net_credit: float
+    breakeven: float
+    days_later: int
+
+
+class RollCandidatesResponse(BaseModel):
+    """What it costs to buy back the held option, and what it could be rolled into."""
+
+    buyback_price: float
+    buyback_live: bool
+    candidates: list[RollCandidate]
+
+
 class OptionTradeOut(BaseModel):
     id: int
     origin: str

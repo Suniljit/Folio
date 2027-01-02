@@ -65,6 +65,26 @@ export interface OptionRoll extends OptionRollFields {
   net: number;
 }
 
+export interface RollCandidate {
+  expiration_date: string;
+  strike: number;
+  // Per share.
+  premium: number;
+  // False when the price is an older one, not the middle of a bid and ask.
+  live: boolean;
+  delta: number | null;
+  // Dollars for the whole roll, before fees.
+  net_credit: number;
+  breakeven: number;
+  days_later: number;
+}
+
+export interface RollCandidates {
+  buyback_price: number;
+  buyback_live: boolean;
+  candidates: RollCandidate[];
+}
+
 export interface OptionTrade {
   id: number | null;
   clientKey: string;
